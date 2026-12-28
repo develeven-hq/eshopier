@@ -48,10 +48,12 @@ export default async function CheckoutPage({
   let cartSummary: CheckoutCartSummary | null = null;
   let zones: CheckoutZoneOption[] = [];
   let defaultEmail = '';
+  let isAuthenticated = false;
 
   if (process.env.DATABASE_URL) {
     try {
       const sessionUser = await getSessionFromHeaders(reqHeaders);
+      isAuthenticated = sessionUser !== null;
       defaultEmail = sessionUser?.email ?? '';
       const [cart, activeZones] = await Promise.all([
         getHydratedCart({
@@ -102,11 +104,43 @@ export default async function CheckoutPage({
       </header>
 
       {cartSummary ? (
-        <CheckoutClient
-          cart={cartSummary}
-          zones={zones}
-          defaultEmail={defaultEmail}
-        />
+        <div className="space-y-6">
+          {!isAuthenticated ? (
+            <Surface
+              tone="subtle"
+              className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="space-y-1">
+                <h2 className="text-sm font-semibold text-ink">
+                  {tCheckout('signInPromptTitle')}
+                </h2>
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  {tCheckout('signInPromptDesc')}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/sign-in?next=/checkout"
+                  className={getButtonClassName('primary', 'sm')}
+                >
+                  {tCheckout('signInCta')}
+                </Link>
+                <Link
+                  href="/sign-up?next=/checkout"
+                  className={getButtonClassName('outline', 'sm')}
+                >
+                  {tCheckout('createAccountCta')}
+                </Link>
+              </div>
+            </Surface>
+          ) : null}
+
+          <CheckoutClient
+            cart={cartSummary}
+            zones={zones}
+            defaultEmail={defaultEmail}
+          />
+        </div>
       ) : (
         <Surface tone="subtle" className="space-y-4 p-12 text-center">
           <h2 className="text-base font-semibold text-ink">

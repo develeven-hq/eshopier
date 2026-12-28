@@ -18,29 +18,29 @@
     "toggleTheme": "Toggle theme"
   },
   "home": {
-    "eyebrow": "DevEleven Showcase · Single-Vendor Hybrid Engine",
-    "title": "Industrial precision meets hybrid commerce.",
-    "subtitle": "Machined hardware and instant-delivery digital systems sharing one storefront, one multi-currency checkout, and one disciplined architecture.",
-    "primaryCta": "Browse Catalog",
-    "secondaryCta": "Explore Digital Systems",
-    "featuredTitle": "Featured Releases",
-    "featuredSubtitle": "Curated hardware and instant-access creator tools loaded live from Neon Postgres.",
+    "eyebrow": "Studio Collection · 2026",
+    "title": "Precision hardware & digital tools for modern studios.",
+    "subtitle": "Machined desk instruments, studio acoustics, and instant-download creative systems — delivered across Bangladesh and worldwide.",
+    "primaryCta": "Shop All Products",
+    "secondaryCta": "Digital Downloads",
+    "featuredTitle": "Featured Collection",
+    "featuredSubtitle": "Our signature studio hardware and instant-access creator releases.",
     "viewAll": "View all",
-    "categoriesTitle": "Departments",
-    "categoriesSubtitle": "Organized across physical studio gear and downloadable digital systems.",
+    "categoriesTitle": "Shop by Department",
+    "categoriesSubtitle": "Explore physical studio gear and ready-to-use digital systems.",
     "productsCount": "{count, plural, one {# item} other {# items}}",
-    "emptyDbTitle": "Catalog awaiting database sync",
-    "emptyDbDesc": "Pull your Neon Postgres DATABASE_URL into .env.local, then run pnpm db:push and pnpm db:seed to populate the curated collection.",
-    "architectureTitle": "Engineered for Handover & Scale",
+    "emptyDbTitle": "Collection updating shortly",
+    "emptyDbDesc": "We are refreshing our latest hardware and digital releases. Please check back in a moment.",
+    "promisesTitle": "Built for Effortless Ordering",
     "cards": {
-      "currencyTitle": "Multi-Currency Engine",
-      "currencyDesc": "Integer minor-unit storage with explicit SKU overrides across BDT, USD, EUR, and GBP.",
-      "fulfillmentTitle": "Hybrid Fulfillment",
-      "fulfillmentDesc": "Physical hardware and digital downloads share one checkout with split fulfillment.",
-      "paymentsTitle": "Payment Adapters",
-      "paymentsDesc": "Unified gateway contract ready for Stripe, SSLCommerz, bKash, Nagad, and COD.",
-      "couriersTitle": "Courier Tracking",
-      "couriersDesc": "Normalized tracking timeline for Steadfast, Pathao, RedX, and global carriers."
+      "shippingTitle": "Local & Global Pricing",
+      "shippingDesc": "Browse and check out in BDT, USD, EUR, or GBP with transparent delivery across Bangladesh and worldwide.",
+      "digitalTitle": "Instant Digital Delivery",
+      "digitalDesc": "Design systems, LUT suites, and guides unlock license keys and encrypted downloads right after payment.",
+      "paymentsTitle": "Flexible Payments",
+      "paymentsDesc": "Pay with bKash, Nagad, SSLCommerz, Stripe, or Cash on Delivery for physical orders.",
+      "trackingTitle": "Live Courier Tracking",
+      "trackingDesc": "Follow every physical order from dispatch to doorstep across Steadfast, Pathao, RedX, and global express."
     }
   },
   "catalog": {
@@ -80,7 +80,7 @@
     "addToCart": "Add to cart",
     "addingToCart": "Adding…",
     "addedToCart": "Added to cart.",
-    "addCartError": "Could not add item. Sync database with pnpm db:push && pnpm db:seed.",
+    "addCartError": "Could not add this item right now. Please try again.",
     "specsTitle": "Technical Specifications",
     "reviewsTitle": "Verified Reviews",
     "noReviews": "No reviews yet for this release.",
@@ -109,11 +109,15 @@
     "physicalOnlyBadge": "Physical Shipment",
     "remove": "Remove",
     "close": "Close cart",
-    "dbError": "Cart requires DATABASE_URL configured in .env.local."
+    "dbError": "Unable to update your cart right now. Please try again."
   },
   "checkout": {
     "title": "Checkout",
-    "subtitle": "Adaptive hybrid checkout with idempotent order creation and split fulfillment.",
+    "subtitle": "Review your items, choose delivery, and complete your order securely.",
+    "signInPromptTitle": "Have an account?",
+    "signInPromptDesc": "Sign in or create an account to save your order history and access digital downloads anytime — or continue below as a guest.",
+    "signInCta": "Sign in",
+    "createAccountCta": "Create account",
     "emptyTitle": "Your cart is empty",
     "emptyDesc": "Add hardware or digital items before proceeding to checkout.",
     "browseCatalog": "Browse catalog",
@@ -162,11 +166,11 @@
     "downloadBtn": "Download",
     "trackBtn": "Track Physical Shipment",
     "notFoundTitle": "Order not found",
-    "notFoundDesc": "Verify the order number and ensure the database is synced."
+    "notFoundDesc": "Please double-check your order number and try again."
   },
   "track": {
     "title": "Track Shipment",
-    "subtitle": "Normalized courier timeline across Steadfast, Pathao, RedX, and global carriers.",
+    "subtitle": "Follow your shipment in real time across Steadfast, Pathao, RedX, and international couriers.",
     "placeholder": "Enter order number (e.g. ESH-2026-000101)",
     "submit": "Track",
     "trySample": "Try sample: ESH-2026-000101",
@@ -181,7 +185,7 @@
   },
   "search": {
     "title": "Hybrid Search",
-    "subtitle": "Natural-language filtering with lexical and semantic ranking in English and Bengali.",
+    "subtitle": "Find hardware or digital kits by name, category, or budget in English or Bengali.",
     "placeholder": "Try: \"minimal keyboard under $250\" or \"ডিজিটাল ইবুক ৫০০০ টাকার নিচে\"",
     "button": "Search",
     "filtersDetected": "Extracted Filters",
@@ -291,8 +295,8 @@
     "settingsAdminOnly": "Only ADMIN users can modify white-label store settings."
   },
   "footer": {
-    "description": "Single-vendor hybrid commerce engine engineered by DevEleven.",
-    "rights": "Built by DevEleven. MIT Licensed.",
+    "description": "Precision hardware and instant digital tools curated by DevEleven.",
+    "rights": "Built by DevEleven. All rights reserved.",
     "contact": "Contact"
   }
 }
