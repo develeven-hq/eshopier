@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="C-14 Thunderbolt 4 Studio Dock">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="72%">
+      <stop offset="0%" stop-color="#f5f3ef"/>
+      <stop offset="68%" stop-color="#eae7e0"/>
+      <stop offset="100%" stop-color="#dedad0"/>
+    </radialGradient>
+    <linearGradient id="topPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8e6e0"/>
+      <stop offset="55%" stop-color="#cbc9c4"/>
+      <stop offset="100%" stop-color="#a8a9ac"/>
+    </linearGradient>
+    <linearGradient id="frontFace" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9a9da1"/>
+      <stop offset="45%" stop-color="#c4c5c7"/>
+      <stop offset="100%" stop-color="#8a8d92"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="28" stdDeviation="24" flood-color="#191715" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <ellipse cx="600" cy="586" rx="400" ry="44" fill="#181614" opacity="0.2" filter="url(#blur)"/>
+
+  <g filter="url(#shadow)">
+    <!-- Rubber feet -->
+    <rect x="260" y="538" width="70" height="14" rx="7" fill="#141619"/>
+    <rect x="870" y="538" width="70" height="14" rx="7" fill="#141619"/>
+
+    <!-- Top aluminum chassis plane (slight perspective) -->
+    <path d="M214,424 L274,366 Q284,358 300,358 L900,358 Q916,358 926,366 L986,424 Z" fill="url(#topPlate)"/>
+    <!-- Front brushed aluminum bezel -->
+    <rect x="196" y="420" width="808" height="126" rx="22" fill="url(#frontFace)" stroke="#dad8d2" stroke-width="2"/>
+    <!-- Recessed matte black faceplate -->
+    <rect x="218" y="438" width="764" height="90" rx="14" fill="#1a1c20"/>
+
+    <!-- SD UHS-II slot -->
+    <rect x="268" y="476" width="112" height="14" rx="4" fill="#0b0c0e" stroke="#454952" stroke-width="2"/>
+    <!-- 2x Thunderbolt 4 / USB-C -->
+    <rect x="434" y="472" width="46" height="20" rx="10" fill="#0b0c0e" stroke="#5b6069" stroke-width="2"/>
+    <rect x="498" y="472" width="46" height="20" rx="10" fill="#0b0c0e" stroke="#5b6069" stroke-width="2"/>
+    <!-- 2x USB-A -->
+    <rect x="598" y="468" width="78" height="28" rx="5" fill="#0b0c0e" stroke="#454952" stroke-width="2"/>
+    <rect x="606" y="474" width="62" height="8" rx="2" fill="#2d3037"/>
+    <rect x="702" y="468" width="78" height="28" rx="5" fill="#0b0c0e" stroke="#454952" stroke-width="2"/>
+    <rect x="710" y="474" width="62" height="8" rx="2" fill="#2d3037"/>
+    <!-- 3.5mm Audio jack -->
+    <circle cx="848" cy="482" r="15" fill="#0b0c0e" stroke="#62666e" stroke-width="3"/>
+    <circle cx="848" cy="482" r="8" fill="#18191c"/>
+    <!-- Subtle LED -->
+    <circle cx="924" cy="482" r="5" fill="#e6ecf5"/>
+    <circle cx="924" cy="482" r="11" fill="#ffffff" opacity="0.18"/>
+  </g>
+</svg>
