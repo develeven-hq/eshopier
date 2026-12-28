@@ -1,0 +1,283 @@
+import crypto from 'node:crypto';
+import { ValidationError } from '@/shared';
+import {
+  verifyHmacSha256Signature,
+  type PaymentProviderId,
+  type PaymentSessionRequest,
+  type PaymentSessionResult,
+  type WebhookVerificationResult,
+} from '../../domain/payment-gateway';
+
+export interface PaymentGatewayAdapter {
+  readonly provider: PaymentProviderId;
+  createSession(req: PaymentSessionRequest): Promise<PaymentSessionResult>;
+  verifyWebhook(
+    rawBody: string,
+    headers: Headers,
+  ): Promise<WebhookVerificationResult>;
+}
+
+function parseJsonObject(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function sandboxRedirect(
+  provider: PaymentProviderId,
+  req: PaymentSessionRequest,
+): PaymentSessionResult {
+  const prefix = req.locale === 'bn' ? '/bn' : '';
+  return {
+    provider,
+    sessionId: `sbx_${provider.toLowerCase()}_${crypto.randomUUID().slice(0, 10)}`,
+    status: 'REDIRECT',
+    redirectUrl: `${prefix}/checkout/sandbox/${req.orderNumber}?provider=${provider}`,
+    mode: 'sandbox',
+  };
+}
+
+function isSandboxAllowed(): boolean {
+  return (process.env.ESHOP_SANDBOX_PAYMENTS_ENABLED ?? 'true') !== 'false';
+}
+
+function createHmacWebhookVerifier(
+  provider: PaymentProviderId,
+  secretEnvName: string,
+  headerName: string,
+): (rawBody: string, headers: Headers) => Promise<WebhookVerificationResult> {
+  return async (rawBody, headers) => {
+    const secret = process.env[secretEnvName];
+    const sig = headers.get(headerName);
+    const payload = parseJsonObject(rawBody);
+    const valid = verifyHmacSha256Signature(rawBody, sig, secret);
+    const eventId =
+      typeof payload.eventId === 'string'
+        ? payload.eventId
+        : `${provider}_${crypto.createHash('sha256').update(rawBody).digest('hex').slice(0, 16)}`;
+    const orderNumber =
+      typeof payload.orderNumber === 'string' ? payload.orderNumber : null;
+    const rawOutcome =
+      typeof payload.status === 'string' ? payload.status.toUpperCase() : '';
+    const outcome =
+      rawOutcome === 'PAID' || rawOutcome === 'SUCCESS' || rawOutcome === 'COMPLETED'
+        ? 'PAID'
+        : rawOutcome === 'FAILED' || rawOutcome === 'CANCELLED'
+          ? 'FAILED'
+          : 'IGNORED';
+
+    return { valid, eventId, orderNumber, outcome, payload };
+  };
+}
+
+const stripeAdapter: PaymentGatewayAdapter = {
+  provider: 'STRIPE',
+  async createSession(req) {
+    const secretKey = process.env.STRIPE_SECRET_KEY;
+    if (!secretKey) {
+      if (isSandboxAllowed()) return sandboxRedirect('STRIPE', req);
+      throw new ValidationError('STRIPE_SECRET_KEY is not configured');
+    }
+
+    const prefix = req.locale === 'bn' ? '/bn' : '';
+    const body = new URLSearchParams({
+      mode: 'payment',
+      customer_email: req.customerEmail,
+      success_url: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=success`,
+      cancel_url: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=cancelled`,
+      'metadata[orderNumber]': req.orderNumber,
+      'line_items[0][price_data][currency]': req.currencyCode.toLowerCase(),
+      'line_items[0][price_data][unit_amount]': String(req.amountMinor),
+      'line_items[0][price_data][product_data][name]': `eShopier Order ${req.orderNumber}`,
+      'line_items[0][quantity]': '1',
+    });
+
+    const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body,
+    });
+
+    if (!response.ok) {
+      throw new ValidationError('Failed to create Stripe Checkout session');
+    }
+
+    const data = (await response.json()) as { id: string; url?: string };
+    return {
+      provider: 'STRIPE',
+      sessionId: data.id,
+      status: 'REDIRECT',
+      redirectUrl: data.url ?? `${prefix}/orders/${req.orderNumber}`,
+      mode: 'live',
+    };
+  },
+  verifyWebhook: createHmacWebhookVerifier(
+    'STRIPE',
+    'STRIPE_WEBHOOK_SECRET',
+    'x-eshopier-signature',
+  ),
+};
+
+const sslCommerzAdapter: PaymentGatewayAdapter = {
+  provider: 'SSLCOMMERZ',
+  async createSession(req) {
+    const storeId = process.env.SSLCOMMERZ_STORE_ID;
+    const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
+    if (!storeId || !storePassword) {
+      if (isSandboxAllowed()) return sandboxRedirect('SSLCOMMERZ', req);
+      throw new ValidationError('SSLCommerz credentials are not configured');
+    }
+
+    const prefix = req.locale === 'bn' ? '/bn' : '';
+    const isLive = process.env.SSLCOMMERZ_IS_LIVE === 'true';
+    const endpoint = isLive
+      ? 'https://securepay.sslcommerz.com/gwprocess/v4/api.php'
+      : 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
+
+    const form = new URLSearchParams({
+      store_id: storeId,
+      store_passwd: storePassword,
+      total_amount: (req.amountMinor / 100).toFixed(2),
+      currency: req.currencyCode,
+      tran_id: req.orderNumber,
+      success_url: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=success`,
+      fail_url: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=failed`,
+      cancel_url: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=cancelled`,
+      ipn_url: `${req.baseUrl}/api/v1/webhooks/payments/SSLCOMMERZ`,
+      cus_email: req.customerEmail,
+      product_name: `eShopier ${req.orderNumber}`,
+      product_category: 'Hybrid Commerce',
+      product_profile: 'general',
+    });
+
+    const response = await fetch(endpoint, { method: 'POST', body: form });
+    if (!response.ok) {
+      throw new ValidationError('Failed to initialize SSLCommerz session');
+    }
+    const data = (await response.json()) as { GatewayPageURL?: string; sessionkey?: string };
+    return {
+      provider: 'SSLCOMMERZ',
+      sessionId: data.sessionkey ?? req.orderNumber,
+      status: 'REDIRECT',
+      redirectUrl: data.GatewayPageURL ?? `${prefix}/orders/${req.orderNumber}`,
+      mode: isLive ? 'live' : 'sandbox',
+    };
+  },
+  verifyWebhook: createHmacWebhookVerifier(
+    'SSLCOMMERZ',
+    'SSLCOMMERZ_STORE_PASSWORD',
+    'x-eshopier-signature',
+  ),
+};
+
+const bkashAdapter: PaymentGatewayAdapter = {
+  provider: 'BKASH',
+  async createSession(req) {
+    if (!process.env.BKASH_APP_KEY || !process.env.BKASH_APP_SECRET) {
+      if (isSandboxAllowed()) return sandboxRedirect('BKASH', req);
+      throw new ValidationError('bKash credentials are not configured');
+    }
+    return sandboxRedirect('BKASH', req);
+  },
+  verifyWebhook: createHmacWebhookVerifier(
+    'BKASH',
+    'BKASH_APP_SECRET',
+    'x-eshopier-signature',
+  ),
+};
+
+const nagadAdapter: PaymentGatewayAdapter = {
+  provider: 'NAGAD',
+  async createSession(req) {
+    if (!process.env.NAGAD_MERCHANT_ID || !process.env.NAGAD_PRIVATE_KEY) {
+      if (isSandboxAllowed()) return sandboxRedirect('NAGAD', req);
+      throw new ValidationError('Nagad credentials are not configured');
+    }
+    return sandboxRedirect('NAGAD', req);
+  },
+  verifyWebhook: createHmacWebhookVerifier(
+    'NAGAD',
+    'NAGAD_PUBLIC_KEY',
+    'x-eshopier-signature',
+  ),
+};
+
+const codAdapter: PaymentGatewayAdapter = {
+  provider: 'COD',
+  async createSession(req) {
+    if (!req.hasPhysicalItems) {
+      throw new ValidationError(
+        'Cash on Delivery is unavailable for digital-only orders.',
+      );
+    }
+    const prefix = req.locale === 'bn' ? '/bn' : '';
+    return {
+      provider: 'COD',
+      sessionId: `cod_${req.orderNumber}`,
+      status: 'COD_CONFIRMED',
+      redirectUrl: `${prefix}/orders/${req.orderNumber}`,
+      mode: 'live',
+    };
+  },
+  async verifyWebhook(rawBody) {
+    return {
+      valid: false,
+      eventId: 'cod_noop',
+      orderNumber: null,
+      outcome: 'IGNORED',
+      payload: parseJsonObject(rawBody),
+    };
+  },
+};
+
+const sandboxShowcaseAdapter: PaymentGatewayAdapter = {
+  provider: 'SANDBOX_SHOWCASE',
+  async createSession(req) {
+    if (!isSandboxAllowed()) {
+      throw new ValidationError('Sandbox showcase payments are disabled.');
+    }
+    return sandboxRedirect('SANDBOX_SHOWCASE', req);
+  },
+  async verifyWebhook(rawBody) {
+    const payload = parseJsonObject(rawBody);
+    return {
+      valid: isSandboxAllowed(),
+      eventId:
+        typeof payload.eventId === 'string'
+          ? payload.eventId
+          : `sbx_${crypto.randomUUID()}`,
+      orderNumber:
+        typeof payload.orderNumber === 'string' ? payload.orderNumber : null,
+      outcome:
+        payload.status === 'PAID'
+          ? 'PAID'
+          : payload.status === 'FAILED'
+            ? 'FAILED'
+            : 'IGNORED',
+      payload,
+    };
+  },
+};
+
+const ADAPTERS: Readonly<Record<PaymentProviderId, PaymentGatewayAdapter>> = {
+  STRIPE: stripeAdapter,
+  SSLCOMMERZ: sslCommerzAdapter,
+  BKASH: bkashAdapter,
+  NAGAD: nagadAdapter,
+  COD: codAdapter,
+  SANDBOX_SHOWCASE: sandboxShowcaseAdapter,
+};
+
+export function getPaymentGatewayAdapter(
+  provider: PaymentProviderId,
+): PaymentGatewayAdapter {
+  return ADAPTERS[provider];
+}
