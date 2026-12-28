@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="M-06 Sculpted Wireless Mouse">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="72%">
+      <stop offset="0%" stop-color="#f5f3ef"/>
+      <stop offset="68%" stop-color="#eae7e0"/>
+      <stop offset="100%" stop-color="#dedad0"/>
+    </radialGradient>
+    <linearGradient id="shellTop" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#3c4046"/>
+      <stop offset="45%" stop-color="#26292e"/>
+      <stop offset="100%" stop-color="#17191c"/>
+    </linearGradient>
+    <linearGradient id="shellRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5a6069"/>
+      <stop offset="50%" stop-color="#30343a"/>
+      <stop offset="100%" stop-color="#131518"/>
+    </linearGradient>
+    <linearGradient id="wheelMetal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b8e93"/>
+      <stop offset="35%" stop-color="#e3e1dc"/>
+      <stop offset="65%" stop-color="#b0b2b5"/>
+      <stop offset="100%" stop-color="#606368"/>
+    </linearGradient>
+    <linearGradient id="thumbSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e3137"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+    <filter id="ground" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="bodyShadow" x="-20%" y="-20%" width="150%" height="160%">
+      <feDropShadow dx="12" dy="26" stdDeviation="22" flood-color="#191715" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <ellipse cx="620" cy="600" rx="285" ry="74" fill="#181614" opacity="0.22" filter="url(#ground)"/>
+
+  <g transform="translate(600 462) rotate(-18)" filter="url(#bodyShadow)">
+    <!-- Lower ergonomic skirt -->
+    <path d="M-215,38 C-215,-98 -118,-156 12,-156 C146,-156 248,-90 250,24 C252,118 168,176 28,176 C-112,176 -215,124 -215,38 Z" fill="url(#shellRim)"/>
+    <!-- Sculpted thumb wing -->
+    <path d="M-192,68 C-160,124 -68,162 24,158 C88,155 126,138 148,118 C118,108 78,104 34,104 C-66,104 -146,84 -192,68 Z" fill="url(#thumbSide)"/>
+    <!-- Main upper shell -->
+    <path d="M-202,22 C-202,-100 -106,-146 14,-146 C142,-146 238,-82 238,16 C238,94 156,142 26,142 C-102,142 -202,94 -202,22 Z" fill="url(#shellTop)"/>
+    <!-- Subtle matte highlight ridge -->
+    <path d="M-158,-34 C-118,-102 -36,-126 52,-122 C112,-119 162,-98 188,-66 C132,-88 64,-96 -4,-92 C-66,-88 -122,-66 -158,-34 Z" fill="#ffffff" opacity="0.07"/>
+    <!-- Left/right button split seam -->
+    <path d="M-199,4 L-24,4" stroke="#0d0e10" stroke-width="3" opacity="0.85"/>
+    <path d="M-24,-143 C-20,-42 -20,44 -24,140" stroke="#0d0e10" stroke-width="2.5" opacity="0.55"/>
+    <!-- Knurled aluminum scroll wheel -->
+    <rect x="-152" y="-17" width="84" height="34" rx="17" fill="#0f1012"/>
+    <rect x="-146" y="-13" width="72" height="26" rx="13" fill="url(#wheelMetal)"/>
+    <g stroke="#505358" stroke-width="2" opacity="0.55">
+      <line x1="-134" y1="-12" x2="-134" y2="12"/>
+      <line x1="-124" y1="-12" x2="-124" y2="12"/>
+      <line x1="-114" y1="-12" x2="-114" y2="12"/>
+      <line x1="-104" y1="-12" x2="-104" y2="12"/>
+      <line x1="-94" y1="-12" x2="-94" y2="12"/>
+      <line x1="-84" y1="-12" x2="-84" y2="12"/>
+    </g>
+    <!-- Mode button -->
+    <rect x="-54" y="-8" width="22" height="16" rx="7" fill="#1b1d21" stroke="#454a52" stroke-width="1.5"/>
+    <!-- Side precision buttons -->
+    <rect x="-66" y="102" width="46" height="12" rx="6" fill="#464b54" opacity="0.9"/>
+    <rect x="-10" y="102" width="42" height="12" rx="6" fill="#464b54" opacity="0.9"/>
+    <!-- Subtle warm LED indicator dot -->
+    <circle cx="8" cy="0" r="4" fill="#d8d6d0" opacity="0.65"/>
+  </g>
+</svg>
