@@ -1,10 +1,8 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle as drizzleNeon, type NeonHttpDatabase } from 'drizzle-orm/neon-http';
-import { drizzle as drizzleNodePg } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
 
-export type Database = NeonHttpDatabase<typeof schema>;
+export type Database = NodePgDatabase<typeof schema>;
 
 let cachedDb: Database | null = null;
 let cachedPool: Pool | null = null;
@@ -32,8 +30,9 @@ function isLocalPostgresUrl(databaseUrl: string): boolean {
 }
 
 /**
- * Lazy Postgres client initializer.
- * Uses node-postgres Pool for local/Docker Postgres and Neon HTTP for serverless production.
+ * Lazy Postgres Pool initializer backed by node-postgres.
+ * Supports full SQL transactions (required by Better Auth drizzleAdapter) across both
+ * local/Docker Postgres and Neon Postgres on Vercel Fluid Compute (Node.js runtime).
  * Safe at Next.js build time (does not connect or throw on module import).
  */
 export function getDb(): Database {
@@ -48,13 +47,17 @@ export function getDb(): Database {
     );
   }
 
-  if (isLocalPostgresUrl(databaseUrl)) {
-    cachedPool = new Pool({ connectionString: databaseUrl });
-    cachedDb = drizzleNodePg(cachedPool, { schema }) as unknown as Database;
-    return cachedDb;
-  }
+  const isLocal = isLocalPostgresUrl(databaseUrl);
+  const needsImplicitSsl = !isLocal && !databaseUrl.includes('sslmode=');
 
-  const sql = neon(databaseUrl);
-  cachedDb = drizzleNeon(sql, { schema });
+  cachedPool = new Pool({
+    connectionString: databaseUrl,
+    max: 5,
+    idleTimeoutMillis: 20_000,
+    connectionTimeoutMillis: 15_000,
+    ...(needsImplicitSsl ? { ssl: { rejectUnauthorized: true } } : {}),
+  });
+
+  cachedDb = drizzle(cachedPool, { schema });
   return cachedDb;
 }
