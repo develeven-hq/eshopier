@@ -140,7 +140,7 @@ export function CheckoutClient({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+              className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
             />
           </label>
         </Surface>
@@ -158,7 +158,7 @@ export function CheckoutClient({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 />
               </label>
               <label className="space-y-1.5">
@@ -170,7 +170,7 @@ export function CheckoutClient({
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 />
               </label>
             </div>
@@ -183,7 +183,7 @@ export function CheckoutClient({
                 required
                 value={line1}
                 onChange={(e) => setLine1(e.target.value)}
-                className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
               />
             </label>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -196,7 +196,7 @@ export function CheckoutClient({
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 />
               </label>
               <label className="space-y-1.5">
@@ -208,7 +208,7 @@ export function CheckoutClient({
                   required
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 />
               </label>
             </div>
@@ -225,8 +225,8 @@ export function CheckoutClient({
                     onClick={() => setZoneCode(zone.code)}
                     className={
                       zoneCode === zone.code
-                        ? 'border border-ink bg-ink p-3 text-left text-xs text-canvas cursor-pointer'
-                        : 'border border-hairline bg-canvas p-3 text-left text-xs text-ink-secondary hover:border-ink cursor-pointer'
+                        ? 'rounded-lg border border-ink bg-ink p-3 text-left text-xs text-canvas cursor-pointer'
+                        : 'rounded-lg border border-hairline bg-canvas p-3 text-left text-xs text-ink-secondary hover:border-ink cursor-pointer'
                     }
                   >
                     <p className="font-medium">
@@ -253,8 +253,8 @@ export function CheckoutClient({
                   onClick={() => setPaymentProvider(provider)}
                   className={
                     selected
-                      ? 'border border-ink bg-ink px-3 py-3 text-left font-mono text-[11px] font-medium text-canvas cursor-pointer'
-                      : 'border border-hairline bg-canvas px-3 py-3 text-left font-mono text-[11px] text-ink-secondary hover:border-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
+                      ? 'rounded-lg border border-ink bg-ink px-3 py-3 text-left font-mono text-[11px] font-medium text-canvas cursor-pointer'
+                      : 'rounded-lg border border-hairline bg-canvas px-3 py-3 text-left font-mono text-[11px] text-ink-secondary hover:border-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
                   }
                 >
                   {provider.replace('_', ' ')}
@@ -307,7 +307,7 @@ export function CheckoutClient({
           </div>
 
           {error ? (
-            <p role="alert" className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+            <p role="alert" className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
               {error}
             </p>
           ) : null}

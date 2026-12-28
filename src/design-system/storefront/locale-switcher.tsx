@@ -19,14 +19,14 @@ export function LocaleSwitcher() {
     <div
       role="group"
       aria-label={t('switchLocale')}
-      className="inline-flex h-8 items-center border border-hairline bg-elevated p-0.5 font-mono text-[11px]"
+      className="inline-flex h-8 items-center rounded-lg border border-hairline bg-elevated p-0.5 font-mono text-[11px]"
     >
       <button
         type="button"
         onClick={() => switchTo('en')}
         aria-pressed={locale === 'en'}
         className={cn(
-          'h-full px-2 transition-colors cursor-pointer',
+          'h-full rounded-md px-2 transition-colors cursor-pointer',
           locale === 'en'
             ? 'bg-ink text-canvas font-medium'
             : 'text-ink-muted hover:text-ink',
@@ -39,7 +39,7 @@ export function LocaleSwitcher() {
         onClick={() => switchTo('bn')}
         aria-pressed={locale === 'bn'}
         className={cn(
-          'h-full px-2 transition-colors cursor-pointer',
+          'h-full rounded-md px-2 transition-colors cursor-pointer',
           locale === 'bn'
             ? 'bg-ink text-canvas font-medium'
             : 'text-ink-muted hover:text-ink',

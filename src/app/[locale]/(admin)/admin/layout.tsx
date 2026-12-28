@@ -48,7 +48,7 @@ export default async function AdminLayout({
     return (
       <div className="mx-auto flex min-h-screen max-w-lg items-center px-4 py-16">
         <Surface tone="elevated" className="w-full space-y-4 p-8 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center border border-signal/40 bg-subtle text-signal">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-signal/40 bg-subtle text-signal">
             <ShieldAlert className="h-5 w-5" />
           </div>
           <h1 className="text-xl font-semibold text-ink">

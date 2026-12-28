@@ -97,7 +97,7 @@ export default async function TrackOrderPage({
                     {shipment.events.map((event) => (
                       <li key={event.id} className="relative space-y-1">
                         <span
-                          className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 border border-ink bg-canvas"
+                          className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border border-ink bg-canvas"
                           aria-hidden="true"
                         />
                         <div className="flex flex-wrap items-center gap-2">
