@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#EAE8E2"/>
+  <path d="M40 500H760M40 100H760" stroke="#D4D0C7" stroke-width="1"/>
+  <text x="48" y="80" font-family="monospace" font-size="13" fill="#6F6C66" letter-spacing="2">D-02 / MERINO FELT DESK MAT</text>
+  <text x="752" y="80" font-family="monospace" font-size="12" fill="#6F6C66" text-anchor="end">900 × 400 × 4 MM</text>
+  <rect x="112" y="176" width="576" height="256" rx="18" fill="#2C2F35"/>
+  <rect x="122" y="186" width="556" height="236" rx="12" fill="none" stroke="#535761" stroke-width="1" stroke-dasharray="4 4"/>
+  <rect x="148" y="212" width="12" height="184" rx="2" fill="#1E2025"/>
+  <rect x="192" y="220" width="320" height="12" fill="#3B3F47" rx="2"/>
+  <circle cx="628" cy="376" r="18" stroke="#D97706" stroke-width="1.5"/>
+  <text x="628" y="380" font-family="monospace" font-size="9" fill="#E5E2DC" text-anchor="middle">D02</text>
+  <text x="48" y="532" font-family="monospace" font-size="11" fill="#6F6C66">FULL-GRAIN TRIM · 4MM ACOUSTIC FELT</text>
+  <text x="752" y="532" font-family="monospace" font-size="11" fill="#6F6C66" text-anchor="end">FIG. 04</text>
+</svg>
