@@ -66,7 +66,7 @@ export async function SiteHeader({
           <Link
             href="/search"
             aria-label={t('search')}
-            className="inline-flex h-8 w-8 items-center justify-center border border-hairline bg-elevated text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-elevated text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
           >
             <Search className="h-3.5 w-3.5" />
           </Link>
@@ -78,7 +78,7 @@ export async function SiteHeader({
           {isAdmin ? (
             <Link
               href="/admin"
-              className="hidden h-8 items-center border border-accent/40 bg-elevated px-2.5 font-mono text-[11px] font-medium text-accent transition-colors hover:border-accent sm:inline-flex"
+              className="hidden h-8 items-center rounded-lg border border-accent/40 bg-elevated px-2.5 font-mono text-[11px] font-medium text-accent transition-colors hover:border-accent sm:inline-flex"
             >
               {t('admin')}
             </Link>
@@ -86,7 +86,7 @@ export async function SiteHeader({
 
           <Link
             href={isAuthenticated ? '/account' : '/sign-in'}
-            className="inline-flex h-8 items-center border border-hairline bg-elevated px-3 text-xs font-medium text-ink transition-colors hover:border-ink"
+            className="inline-flex h-8 items-center rounded-lg border border-hairline bg-elevated px-3 text-xs font-medium text-ink transition-colors hover:border-ink"
           >
             {isAuthenticated ? t('account') : t('signIn')}
           </Link>

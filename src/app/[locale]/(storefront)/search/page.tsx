@@ -89,7 +89,7 @@ export default async function SearchPage({
               name="q"
               defaultValue={query}
               placeholder={tSearch('placeholder')}
-              className="h-11 w-full border border-hairline bg-elevated pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="h-11 w-full rounded-lg border border-hairline bg-elevated pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
           <Button type="submit" size="lg">

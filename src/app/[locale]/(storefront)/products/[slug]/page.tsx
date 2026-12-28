@@ -91,7 +91,7 @@ export default async function ProductDetailPage({
           <Surface tone="subtle" className="overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={primaryMedia?.url ?? '/products/k-75-keyboard.svg'}
+              src={primaryMedia?.url ?? '/products/k-75-keyboard.jpg'}
               alt={primaryMedia?.alt ?? product.title}
               className="aspect-[4/3] w-full object-cover"
             />

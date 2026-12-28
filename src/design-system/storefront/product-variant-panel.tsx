@@ -124,7 +124,7 @@ export function ProductVariantPanel({
                   onClick={() => setSelectedId(variant.id)}
                   aria-pressed={selected}
                   className={cn(
-                    'border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer',
+                    'rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer',
                     selected
                       ? 'border-ink bg-ink text-canvas'
                       : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -213,7 +213,7 @@ export function ProductVariantPanel({
         {feedback ? (
           <p
             className={cn(
-              'border px-3 py-2 text-xs',
+              'rounded-lg border px-3 py-2 text-xs',
               feedback.kind === 'ok'
                 ? 'border-success/40 bg-elevated text-success'
                 : 'border-signal/40 bg-subtle text-signal',

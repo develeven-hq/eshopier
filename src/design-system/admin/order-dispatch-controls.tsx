@@ -88,7 +88,7 @@ export function OrderDispatchControls({
           <select
             value={carrier}
             onChange={(e) => setCarrier(e.target.value)}
-            className="h-8 border border-hairline bg-canvas px-2 font-mono text-[11px] text-ink"
+            className="h-8 rounded-lg border border-hairline bg-canvas px-2 font-mono text-[11px] text-ink"
           >
             {CARRIERS.map((c) => (
               <option key={c} value={c}>
@@ -105,7 +105,7 @@ export function OrderDispatchControls({
           <select
             value={nextStatus}
             onChange={(e) => setNextStatus(e.target.value)}
-            className="h-8 border border-hairline bg-canvas px-2 font-mono text-[11px] text-ink"
+            className="h-8 rounded-lg border border-hairline bg-canvas px-2 font-mono text-[11px] text-ink"
           >
             {NEXT_STATUSES.map((s) => (
               <option key={s} value={s}>

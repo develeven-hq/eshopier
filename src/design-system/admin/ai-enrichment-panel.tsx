@@ -71,7 +71,7 @@ export function AiEnrichmentPanel() {
               value={rawTitle}
               onChange={(e) => setRawTitle(e.target.value)}
               placeholder="e.g. A-09 CNC Macropad"
-              className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+              className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
             />
           </label>
           <label className="space-y-1.5">
@@ -81,7 +81,7 @@ export function AiEnrichmentPanel() {
             <select
               value={productType}
               onChange={(e) => setProductType(e.target.value as 'PHYSICAL' | 'DIGITAL')}
-              className="h-10 w-full border border-hairline bg-canvas px-3 font-mono text-xs text-ink"
+              className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs text-ink"
             >
               <option value="PHYSICAL">PHYSICAL</option>
               <option value="DIGITAL">DIGITAL</option>
@@ -99,12 +99,12 @@ export function AiEnrichmentPanel() {
             value={rawNotes}
             onChange={(e) => setRawNotes(e.target.value)}
             placeholder="9-key rotary encoder, anodized black aluminum, hot-swap PCB, USB-C..."
-            className="w-full border border-hairline bg-canvas p-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="w-full rounded-lg border border-hairline bg-canvas p-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </label>
 
         {error ? (
-          <p className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+          <p className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
             {error}
           </p>
         ) : null}

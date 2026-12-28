@@ -25,7 +25,7 @@ export function TrackingLookupForm() {
           value={orderNumber}
           onChange={(e) => setOrderNumber(e.target.value)}
           placeholder={t('placeholder')}
-          className="h-11 flex-1 border border-hairline bg-elevated px-4 font-mono text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="h-11 flex-1 rounded-lg border border-hairline bg-elevated px-4 font-mono text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
         <Button type="submit" size="lg">
           {t('submit')}

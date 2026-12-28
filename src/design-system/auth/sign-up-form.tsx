@@ -6,7 +6,7 @@ import { Button, Surface } from '@/design-system/primitives';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from './auth-client';
 
-export function SignUpForm() {
+export function SignUpForm({ nextPath }: { readonly nextPath?: string | undefined }) {
   const t = useTranslations('auth');
   const router = useRouter();
   const [name, setName] = useState('');
@@ -14,6 +14,11 @@ export function SignUpForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+
+  const safeNext =
+    nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//')
+      ? nextPath.replace(/^\/bn(?=\/|$)/, '') || '/'
+      : undefined;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +38,7 @@ export function SignUpForm() {
         return;
       }
 
-      router.push('/account');
+      router.push(safeNext ?? '/account');
       router.refresh();
     } catch {
       setError(t('genericError'));
@@ -57,7 +62,7 @@ export function SignUpForm() {
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
@@ -73,7 +78,7 @@ export function SignUpForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
@@ -90,12 +95,12 @@ export function SignUpForm() {
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
         {error ? (
-          <p role="alert" className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+          <p role="alert" className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
             {error}
           </p>
         ) : null}
@@ -107,7 +112,10 @@ export function SignUpForm() {
 
       <p className="mt-5 text-center text-xs text-ink-secondary">
         {t('haveAccount')}{' '}
-        <Link href="/sign-in" className="font-medium text-ink underline underline-offset-4">
+        <Link
+          href={safeNext ? `/sign-in?next=${encodeURIComponent(safeNext)}` : '/sign-in'}
+          className="font-medium text-ink underline underline-offset-4"
+        >
           {t('signInLink')}
         </Link>
       </p>

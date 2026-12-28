@@ -29,7 +29,7 @@ export function CurrencySwitcher({ activeCurrency }: CurrencySwitcherProps) {
         value={activeCurrency}
         onChange={(e) => handleChange(e.target.value as CurrencyCode)}
         aria-label={t('currencyLabel')}
-        className="h-8 border border-hairline bg-elevated px-2 font-mono text-[11px] font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus:border-ink focus:outline-none cursor-pointer"
+        className="h-8 rounded-lg border border-hairline bg-elevated px-2 font-mono text-[11px] font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus:border-ink focus:outline-none cursor-pointer"
       >
         {SUPPORTED_CURRENCIES.map((code) => (
           <option key={code} value={code}>

@@ -1,8 +1,8 @@
 import {
   ArrowRight,
   CreditCard,
+  Download,
   Globe,
-  Layers,
   Truck,
 } from 'lucide-react';
 import { cookies } from 'next/headers';
@@ -23,7 +23,7 @@ import {
   type CatalogProductCard,
   type CategorySummary,
 } from '@/modules/catalog';
-import { getStoreConfig } from '@/modules/store-config';
+import { getLiveStoreConfig } from '@/modules/store-config';
 import { CURRENCY_COOKIE_NAME, parseCurrencyCookie } from '@/shared';
 
 function getStockPresentation(
@@ -54,13 +54,13 @@ export default async function HomePage({
   }
   setRequestLocale(locale);
 
-  const [tHome, tCatalog, cookieStore] = await Promise.all([
+  const [tHome, tCatalog, cookieStore, storeConfig] = await Promise.all([
     getTranslations('home'),
     getTranslations('catalog'),
     cookies(),
+    getLiveStoreConfig(),
   ]);
 
-  const storeConfig = getStoreConfig();
   const activeCurrency = parseCurrencyCookie(
     cookieStore.get(CURRENCY_COOKIE_NAME)?.value,
     storeConfig.defaultCurrency,
@@ -77,45 +77,41 @@ export default async function HomePage({
         listCategories(activeLocale),
       ]);
     } catch {
-      // Render clean empty DB prompt when schema is not yet pushed/seeded.
+      // Keep storefront resilient when database is temporarily unreachable.
     }
   }
 
-  const pillars = [
+  const promises = [
     {
-      key: 'currency',
+      key: 'shipping',
       icon: Globe,
-      title: tHome('cards.currencyTitle'),
-      description: tHome('cards.currencyDesc'),
-      meta: storeConfig.supportedCurrencies.join(' · '),
+      title: tHome('cards.shippingTitle'),
+      description: tHome('cards.shippingDesc'),
     },
     {
-      key: 'fulfillment',
-      icon: Layers,
-      title: tHome('cards.fulfillmentTitle'),
-      description: tHome('cards.fulfillmentDesc'),
-      meta: 'PHYSICAL + DIGITAL',
+      key: 'digital',
+      icon: Download,
+      title: tHome('cards.digitalTitle'),
+      description: tHome('cards.digitalDesc'),
     },
     {
       key: 'payments',
       icon: CreditCard,
       title: tHome('cards.paymentsTitle'),
       description: tHome('cards.paymentsDesc'),
-      meta: `${storeConfig.enabledPaymentGateways.length} ADAPTERS`,
     },
     {
-      key: 'couriers',
+      key: 'tracking',
       icon: Truck,
-      title: tHome('cards.couriersTitle'),
-      description: tHome('cards.couriersDesc'),
-      meta: `${storeConfig.enabledCouriers.length} CARRIERS`,
+      title: tHome('cards.trackingTitle'),
+      description: tHome('cards.trackingDesc'),
     },
   ] as const;
 
   return (
     <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 sm:py-20">
       <section className="border-b border-hairline pb-14">
-        <div className="mb-6 flex flex-wrap items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center gap-2.5">
           <Badge variant="neutral">{tHome('eyebrow')}</Badge>
           <Badge variant="accent">{activeCurrency}</Badge>
         </div>
@@ -153,7 +149,7 @@ export default async function HomePage({
           </div>
           <Link
             href="/catalog"
-            className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:text-accent"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-accent"
           >
             {tHome('viewAll')}
             <ArrowRight className="h-3.5 w-3.5" />
@@ -195,7 +191,7 @@ export default async function HomePage({
             <h3 className="text-sm font-semibold text-ink">
               {tHome('emptyDbTitle')}
             </h3>
-            <p className="mt-2 max-w-2xl font-mono text-xs leading-relaxed text-ink-secondary">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
               {tHome('emptyDbDesc')}
             </p>
           </Surface>
@@ -221,7 +217,7 @@ export default async function HomePage({
               >
                 <Surface
                   tone="elevated"
-                  className="flex h-full flex-col justify-between p-5 transition-colors group-hover:border-ink"
+                  className="flex h-full flex-col justify-between p-5 transition-all duration-150 group-hover:border-border-strong group-hover:shadow-sm"
                 >
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
@@ -243,18 +239,13 @@ export default async function HomePage({
 
       <section className="space-y-6 border-t border-hairline pt-12">
         <h2 className="text-xl font-semibold tracking-tight text-ink">
-          {tHome('architectureTitle')}
+          {tHome('promisesTitle')}
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map(({ key, icon: Icon, title, description, meta }) => (
+          {promises.map(({ key, icon: Icon, title, description }) => (
             <Surface key={key} tone="elevated" className="p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="inline-flex h-8 w-8 items-center justify-center border border-hairline bg-subtle text-ink">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                  {meta}
-                </span>
+              <div className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-hairline bg-subtle text-ink">
+                <Icon className="h-4 w-4" />
               </div>
               <h3 className="text-sm font-semibold text-ink">{title}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">

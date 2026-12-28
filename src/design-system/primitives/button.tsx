@@ -16,9 +16,9 @@ const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
 };
 
 const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
-  sm: 'h-8 px-3 text-xs tracking-wide',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-11 px-6 text-sm',
+  sm: 'h-8 rounded-md px-3 text-xs tracking-wide',
+  md: 'h-10 rounded-lg px-4 text-sm',
+  lg: 'h-11 rounded-lg px-6 text-sm',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

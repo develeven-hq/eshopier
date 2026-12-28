@@ -61,6 +61,16 @@ export async function findOrCreateCart(options: {
       .where(eq(carts.userId, options.userId))
       .limit(1);
     if (existingByUser) {
+      if (options.cartId && options.cartId !== existingByUser.id) {
+        const [guestCart] = await db
+          .select()
+          .from(carts)
+          .where(eq(carts.id, options.cartId))
+          .limit(1);
+        if (guestCart && guestCart.userId === null) {
+          await mergeCarts(guestCart.id, options.userId, options.currencyCode);
+        }
+      }
       return {
         id: existingByUser.id,
         userId: existingByUser.userId,
@@ -208,7 +218,7 @@ export async function hydrateCart(
       sku: variant.sku,
       title: trans?.title ?? prod.slug,
       variantName: variant.name,
-      imageUrl: media?.url ?? '/products/k-75-keyboard.svg',
+      imageUrl: media?.url ?? '/products/k-75-keyboard.jpg',
       quantity: item.quantity,
       weightGrams: variant.weightGrams,
       availableQuantity,

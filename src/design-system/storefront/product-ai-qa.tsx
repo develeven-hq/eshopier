@@ -46,7 +46,7 @@ export function ProductAiQa({ productSlug }: { readonly productSlug: string }) {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder={t('qaPlaceholder')}
-          className="h-9 flex-1 border border-hairline bg-canvas px-3 text-xs text-ink focus:border-ink focus:outline-none"
+          className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-3 text-xs text-ink focus:border-ink focus:outline-none"
         />
         <Button type="submit" variant="outline" size="sm" disabled={busy}>
           {t('qaSubmit')}

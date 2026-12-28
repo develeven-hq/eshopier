@@ -154,7 +154,7 @@ export default async function CatalogPage({
               name="q"
               defaultValue={activeQuery ?? ''}
               placeholder={tCatalog('searchPlaceholder')}
-              className="h-10 w-full border border-hairline bg-elevated pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="h-10 w-full rounded-lg border border-hairline bg-elevated pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
           <Button type="submit" variant="primary" size="md">
@@ -168,7 +168,7 @@ export default async function CatalogPage({
           <Link
             href={buildHref({ type: 'ALL' })}
             className={cn(
-              'border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
+              'rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
               activeType === 'ALL'
                 ? 'border-ink bg-ink text-canvas'
                 : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -179,7 +179,7 @@ export default async function CatalogPage({
           <Link
             href={buildHref({ type: 'PHYSICAL' })}
             className={cn(
-              'border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
+              'rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
               activeType === 'PHYSICAL'
                 ? 'border-ink bg-ink text-canvas'
                 : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -190,7 +190,7 @@ export default async function CatalogPage({
           <Link
             href={buildHref({ type: 'DIGITAL' })}
             className={cn(
-              'border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
+              'rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors',
               activeType === 'DIGITAL'
                 ? 'border-ink bg-ink text-canvas'
                 : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -216,7 +216,7 @@ export default async function CatalogPage({
               key={sortKey}
               href={buildHref({ sort: sortKey })}
               className={cn(
-                'border px-2.5 py-1 text-xs transition-colors',
+                'rounded-md border px-2.5 py-1 text-xs transition-colors',
                 activeSort === sortKey
                   ? 'border-ink bg-subtle font-medium text-ink'
                   : 'border-transparent text-ink-secondary hover:text-ink',
@@ -233,7 +233,7 @@ export default async function CatalogPage({
           <Link
             href={buildHref({ category: '' })}
             className={cn(
-              'border px-3 py-1.5 text-xs transition-colors',
+              'rounded-full border px-3.5 py-1.5 text-xs transition-colors',
               !activeCategory
                 ? 'border-ink bg-subtle font-medium text-ink'
                 : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -246,7 +246,7 @@ export default async function CatalogPage({
               key={cat.id}
               href={buildHref({ category: cat.slug })}
               className={cn(
-                'border px-3 py-1.5 text-xs transition-colors',
+                'rounded-full border px-3.5 py-1.5 text-xs transition-colors',
                 activeCategory === cat.slug
                   ? 'border-ink bg-subtle font-medium text-ink'
                   : 'border-hairline bg-elevated text-ink-secondary hover:border-border-strong hover:text-ink',
