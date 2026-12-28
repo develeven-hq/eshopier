@@ -62,7 +62,7 @@ export function SignUpForm({ nextPath }: { readonly nextPath?: string | undefine
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
@@ -78,7 +78,7 @@ export function SignUpForm({ nextPath }: { readonly nextPath?: string | undefine
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
@@ -95,12 +95,12 @@ export function SignUpForm({ nextPath }: { readonly nextPath?: string | undefine
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>
 
         {error ? (
-          <p role="alert" className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+          <p role="alert" className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
             {error}
           </p>
         ) : null}

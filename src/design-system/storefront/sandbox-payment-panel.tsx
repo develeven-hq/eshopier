@@ -72,7 +72,7 @@ export function SandboxPaymentPanel({
       </Surface>
 
       {error ? (
-        <p className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+        <p className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
           {error}
         </p>
       ) : null}

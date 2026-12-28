@@ -66,7 +66,7 @@ export function StoreSettingsForm({
   return (
     <Surface tone="elevated" className="p-6">
       {!isAdmin ? (
-        <p className="mb-4 border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+        <p className="mb-4 rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
           {t('settingsAdminOnly')}
         </p>
       ) : null}
@@ -83,7 +83,7 @@ export function StoreSettingsForm({
               disabled={!isAdmin}
               value={brandName}
               onChange={(e) => setBrandName(e.target.value)}
-              className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+              className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="space-y-1.5">
@@ -96,7 +96,7 @@ export function StoreSettingsForm({
               disabled={!isAdmin}
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
-              className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+              className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
             />
           </label>
         </div>
@@ -111,7 +111,7 @@ export function StoreSettingsForm({
             disabled={!isAdmin}
             value={supportEmail}
             onChange={(e) => setSupportEmail(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
           />
         </label>
 
@@ -125,7 +125,7 @@ export function StoreSettingsForm({
             disabled={!isAdmin}
             value={taglineEn}
             onChange={(e) => setTaglineEn(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
           />
         </label>
 
@@ -139,7 +139,7 @@ export function StoreSettingsForm({
             disabled={!isAdmin}
             value={taglineBn}
             onChange={(e) => setTaglineBn(e.target.value)}
-            className="h-10 w-full border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+            className="h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
           />
         </label>
 
@@ -155,12 +155,12 @@ export function StoreSettingsForm({
         </label>
 
         {status ? (
-          <p className="border border-success/40 bg-subtle px-3 py-2 text-xs text-success">
+          <p className="rounded-lg border border-success/40 bg-subtle px-3 py-2 text-xs text-success">
             {status}
           </p>
         ) : null}
         {error ? (
-          <p className="border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+          <p className="rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
             {error}
           </p>
         ) : null}

@@ -165,7 +165,7 @@ export function CartDrawer() {
           void loadCart();
         }}
         aria-label={t('title')}
-        className="relative inline-flex h-8 items-center gap-1.5 border border-hairline bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink cursor-pointer"
+        className="relative inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink cursor-pointer"
       >
         <ShoppingBag className="h-3.5 w-3.5" />
         <span className="font-mono text-[11px] tabular-nums">{itemCount}</span>
@@ -191,7 +191,7 @@ export function CartDrawer() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t('close')}
-                className="inline-flex h-8 w-8 items-center justify-center border border-hairline bg-elevated text-ink-secondary hover:text-ink cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-elevated text-ink-secondary hover:text-ink cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -199,7 +199,7 @@ export function CartDrawer() {
 
             <div className="flex-1 overflow-y-auto p-5">
               {error ? (
-                <p className="mb-4 border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
+                <p className="mb-4 rounded-lg border border-signal/40 bg-subtle px-3 py-2 text-xs text-signal">
                   {error}
                 </p>
               ) : null}
@@ -213,13 +213,13 @@ export function CartDrawer() {
                   {cart.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex gap-3 border border-hairline bg-elevated p-3"
+                      className="flex gap-3 rounded-xl border border-hairline bg-elevated p-3"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.imageUrl}
                         alt={item.title}
-                        className="h-16 w-20 shrink-0 border border-hairline object-cover"
+                        className="h-16 w-20 shrink-0 rounded-lg border border-hairline object-cover"
                       />
                       <div className="flex flex-1 flex-col justify-between gap-2">
                         <div>
@@ -247,7 +247,7 @@ export function CartDrawer() {
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <div className="inline-flex items-center border border-hairline">
+                          <div className="inline-flex items-center rounded-lg border border-hairline">
                             <button
                               type="button"
                               disabled={busy}
@@ -282,7 +282,7 @@ export function CartDrawer() {
             {cart && cart.items.length > 0 ? (
               <div className="space-y-4 border-t border-hairline bg-elevated p-5">
                 {cart.couponCode ? (
-                  <div className="flex items-center justify-between border border-accent/30 bg-subtle px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between rounded-lg border border-accent/30 bg-subtle px-3 py-2 text-xs">
                     <span className="font-mono text-accent">
                       {t('couponApplied', { code: cart.couponCode })}
                     </span>
@@ -302,7 +302,7 @@ export function CartDrawer() {
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
                       placeholder={t('couponPlaceholder')}
-                      className="h-9 flex-1 border border-hairline bg-canvas px-3 font-mono text-xs uppercase text-ink focus:border-ink focus:outline-none"
+                      className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs uppercase text-ink focus:border-ink focus:outline-none"
                     />
                     <Button type="submit" variant="outline" size="sm" disabled={busy}>
                       {t('applyCoupon')}
