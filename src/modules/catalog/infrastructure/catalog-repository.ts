@@ -221,7 +221,7 @@ export async function queryCatalogProducts(
       categoryName: catTranslation?.name ?? category.slug,
       title,
       subtitle,
-      imageUrl: media?.url ?? '/products/k-75-keyboard.svg',
+      imageUrl: media?.url ?? '/products/k-75-keyboard.jpg',
       imageAlt:
         params.locale === 'bn'
           ? (media?.altBn ?? title)
