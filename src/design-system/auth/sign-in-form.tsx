@@ -14,6 +14,11 @@ export function SignInForm({ nextPath }: { readonly nextPath?: string | undefine
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
+  const safeNext =
+    nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//')
+      ? nextPath.replace(/^\/bn(?=\/|$)/, '') || '/'
+      : undefined;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -31,16 +36,18 @@ export function SignInForm({ nextPath }: { readonly nextPath?: string | undefine
         return;
       }
 
-      const target =
-        nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//')
-          ? nextPath.replace(/^\/bn(?=\/|$)/, '') || '/'
-          : '/account';
-      router.push(target);
+      router.push(safeNext ?? '/account');
       router.refresh();
     } catch {
       setError(t('genericError'));
       setIsPending(false);
     }
+  }
+
+  function fillDemo(demoEmail: string, demoPassword: string) {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setError(null);
   }
 
   return (
@@ -93,21 +100,41 @@ export function SignInForm({ nextPath }: { readonly nextPath?: string | undefine
 
         <p className="mt-5 text-center text-xs text-ink-secondary">
           {t('noAccount')}{' '}
-          <Link href="/sign-up" className="font-medium text-ink underline underline-offset-4">
+          <Link
+            href={safeNext ? `/sign-up?next=${encodeURIComponent(safeNext)}` : '/sign-up'}
+            className="font-medium text-ink underline underline-offset-4"
+          >
             {t('createLink')}
           </Link>
         </p>
       </Surface>
 
-      <Surface tone="subtle" className="space-y-2 p-4">
+      <Surface tone="subtle" className="space-y-3 p-4">
         <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
           {t('demoHintTitle')}
         </p>
         <div className="space-y-1 font-mono text-xs text-ink-secondary">
-          <p>{t('demoAdminLabel')}: admin@develeven.net / AdminPass123!</p>
-          <p>{t('demoCustomerLabel')}: customer@develeven.net / CustomerPass123!</p>
+          <p>{t('demoAdminLabel')}: admin@develeven.net</p>
+          <p>{t('demoCustomerLabel')}: customer@develeven.net</p>
         </div>
-        <p className="pt-1 text-[11px] text-ink-muted">{t('dbRequiredNote')}</p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => fillDemo('admin@develeven.net', 'AdminPass123!')}
+          >
+            {t('demoFillAdmin')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => fillDemo('customer@develeven.net', 'CustomerPass123!')}
+          >
+            {t('demoFillCustomer')}
+          </Button>
+        </div>
       </Surface>
     </div>
   );

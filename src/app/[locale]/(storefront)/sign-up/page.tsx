@@ -6,8 +6,10 @@ import { routing } from '@/i18n/routing';
 
 export default async function SignUpPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
@@ -15,7 +17,10 @@ export default async function SignUpPage({
   }
   setRequestLocale(locale);
 
-  const t = await getTranslations('auth');
+  const [t, sp] = await Promise.all([
+    getTranslations('auth'),
+    searchParams,
+  ]);
 
   return (
     <div className="mx-auto max-w-md space-y-6 px-4 py-16 sm:px-6 sm:py-24">
@@ -25,7 +30,7 @@ export default async function SignUpPage({
         </h1>
         <p className="text-sm text-ink-secondary">{t('signUpSubtitle')}</p>
       </div>
-      <SignUpForm />
+      <SignUpForm nextPath={sp.next} />
     </div>
   );
 }

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    container_name: eshopier_postgres
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:5433:5432'
+    environment:
+      POSTGRES_USER: eshopier
+      POSTGRES_PASSWORD: eshopier_dev
+      POSTGRES_DB: eshopier
+    volumes:
+      - eshopier_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U eshopier -d eshopier']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  eshopier_pgdata:
