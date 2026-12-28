@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --surface-canvas: #f8f7f4;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f1efea;
+
+  --text-ink: #141517;
+  --text-ink-secondary: #4a4d52;
+  --text-ink-muted: #767a82;
+
+  --border-hairline: #e5e2dc;
+  --border-strong: #c9c4bb;
+
+  --brand-accent: #1d4ed8;
+  --brand-accent-hover: #1e40af;
+  --brand-accent-foreground: #ffffff;
+
+  --status-signal: #b45309;
+  --status-success: #15803d;
+}
+
+.dark {
+  --surface-canvas: #0e0f11;
+  --surface-elevated: #16181c;
+  --surface-subtle: #1d2026;
+
+  --text-ink: #f3f2ee;
+  --text-ink-secondary: #b4b7be;
+  --text-ink-muted: #7d828c;
+
+  --border-hairline: #262a31;
+  --border-strong: #393f4a;
+
+  --brand-accent: #3b82f6;
+  --brand-accent-hover: #60a5fa;
+  --brand-accent-foreground: #0b0d10;
+
+  --status-signal: #d97706;
+  --status-success: #22c55e;
+}
+
+@theme inline {
+  --color-canvas: var(--surface-canvas);
+  --color-elevated: var(--surface-elevated);
+  --color-subtle: var(--surface-subtle);
+
+  --color-ink: var(--text-ink);
+  --color-ink-secondary: var(--text-ink-secondary);
+  --color-ink-muted: var(--text-ink-muted);
+
+  --color-hairline: var(--border-hairline);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-foreground: var(--brand-accent-foreground);
+
+  --color-signal: var(--status-signal);
+  --color-success: var(--status-success);
+
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-bengali: var(--font-hind-siliguri), var(--font-plus-jakarta-sans), sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-canvas);
+    color: var(--text-ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  html:lang(bn) {
+    font-family: var(--font-bengali);
+    line-height: 1.65;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
