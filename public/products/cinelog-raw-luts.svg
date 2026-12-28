@@ -1,15 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
-  <rect width="800" height="600" fill="#151618"/>
-  <path d="M40 500H760M40 100H760" stroke="#282A2F" stroke-width="1"/>
-  <text x="48" y="80" font-family="monospace" font-size="13" fill="#8C919C" letter-spacing="2">DIGITAL / CINELOG RAW LUT SUITE</text>
-  <text x="752" y="80" font-family="monospace" font-size="12" fill="#8C919C" text-anchor="end">24 .CUBE FILES</text>
-  <rect x="130" y="168" width="540" height="268" fill="#1D1F24" stroke="#343840"/>
-  <rect x="156" y="194" width="84" height="216" fill="#2A2622"/>
-  <rect x="248" y="194" width="84" height="216" fill="#463E34"/>
-  <rect x="340" y="194" width="84" height="216" fill="#7D6C58"/>
-  <rect x="432" y="194" width="84" height="216" fill="#B45309"/>
-  <rect x="524" y="194" width="120" height="216" fill="#1E3A5F"/>
-  <path d="M156 382 C260 368, 340 280, 644 212" stroke="#F3F2EE" stroke-width="2" fill="none"/>
-  <text x="48" y="532" font-family="monospace" font-size="11" fill="#8C919C">SLOG3 · CLOG2 · VLOG · 65-POINT 3D LUT</text>
-  <text x="752" y="532" font-family="monospace" font-size="11" fill="#8C919C" text-anchor="end">SYS. 07</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="CineLog RAW LUT Suite studio color swatches">
+  <defs>
+    <radialGradient id="backdrop" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#f5f3ef"/>
+      <stop offset="68%" stop-color="#eae7e0"/>
+      <stop offset="100%" stop-color="#dfdbd2"/>
+    </radialGradient>
+    <filter id="cardShadow" x="-18%" y="-18%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#1c1917" flood-opacity="0.16"/>
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="18"/>
+    </filter>
+    <linearGradient id="metalCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8d6d0"/>
+      <stop offset="50%" stop-color="#b9b6ae"/>
+      <stop offset="100%" stop-color="#9e9a92"/>
+    </linearGradient>
+    <linearGradient id="swatchAmber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c69c72"/>
+      <stop offset="100%" stop-color="#8b623f"/>
+    </linearGradient>
+    <linearGradient id="swatchTeal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5a7675"/>
+      <stop offset="100%" stop-color="#2f4445"/>
+    </linearGradient>
+    <linearGradient id="swatchSlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#50545a"/>
+      <stop offset="100%" stop-color="#25282c"/>
+    </linearGradient>
+    <linearGradient id="swatchStone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5e1d8"/>
+      <stop offset="100%" stop-color="#bfb9ad"/>
+    </linearGradient>
+    <linearGradient id="swatchClay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9d7d6c"/>
+      <stop offset="100%" stop-color="#614a3f"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#backdrop)"/>
+  <ellipse cx="605" cy="672" rx="340" ry="38" fill="#1c1917" opacity="0.14" filter="url(#softShadow)"/>
+
+  <!-- Swatch fan -->
+  <g transform="translate(530 620)">
+    <g transform="rotate(-34)" filter="url(#cardShadow)">
+      <rect x="-78" y="-420" width="156" height="420" rx="14" fill="url(#swatchClay)"/>
+      <rect x="-78" y="-420" width="156" height="96" rx="14" fill="#b49584" opacity="0.45"/>
+      <rect x="-78" y="-110" width="156" height="110" rx="12" fill="#f3f1ec" opacity="0.14"/>
+    </g>
+    <g transform="rotate(-17)" filter="url(#cardShadow)">
+      <rect x="-78" y="-430" width="156" height="430" rx="14" fill="url(#swatchAmber)"/>
+      <rect x="-78" y="-430" width="156" height="115" rx="14" fill="#dfb992" opacity="0.35"/>
+    </g>
+    <g transform="rotate(0)" filter="url(#cardShadow)">
+      <rect x="-78" y="-438" width="156" height="438" rx="14" fill="url(#swatchTeal)"/>
+      <rect x="-78" y="-438" width="156" height="125" rx="14" fill="#7c9897" opacity="0.28"/>
+    </g>
+    <g transform="rotate(17)" filter="url(#cardShadow)">
+      <rect x="-78" y="-430" width="156" height="430" rx="14" fill="url(#swatchSlate)"/>
+      <rect x="-78" y="-430" width="156" height="130" rx="14" fill="#6f757e" opacity="0.24"/>
+    </g>
+    <g transform="rotate(34)" filter="url(#cardShadow)">
+      <rect x="-78" y="-418" width="156" height="418" rx="14" fill="url(#swatchStone)"/>
+      <rect x="-78" y="-418" width="156" height="108" rx="14" fill="#ffffff" opacity="0.35"/>
+    </g>
+    <circle cx="0" cy="-34" r="14" fill="#2d2f33"/>
+    <circle cx="0" cy="-34" r="6" fill="#9a9da2"/>
+  </g>
+
+  <!-- Minimal brushed aluminum reference card -->
+  <g transform="translate(760 515) rotate(8)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="215" height="134" rx="12" fill="url(#metalCard)"/>
+    <rect x="16" y="18" width="183" height="10" rx="3" fill="#232528" opacity="0.88"/>
+    <rect x="16" y="34" width="183" height="10" rx="3" fill="#5e6268" opacity="0.88"/>
+    <rect x="16" y="50" width="183" height="10" rx="3" fill="#a8aba8" opacity="0.88"/>
+    <rect x="16" y="66" width="183" height="10" rx="3" fill="#efede8" opacity="0.92"/>
+    <circle cx="188" cy="108" r="10" fill="#8f9296" opacity="0.5"/>
+  </g>
 </svg>
