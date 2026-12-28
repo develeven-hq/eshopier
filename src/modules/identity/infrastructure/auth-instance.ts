@@ -20,6 +20,12 @@ function createAuthInstance() {
     }),
     ...(secret ? { secret } : {}),
     ...(baseURL ? { baseURL } : {}),
+    trustedOrigins: [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      ...(baseURL ? [baseURL] : []),
+      ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ],
     emailAndPassword: {
       enabled: true,
     },

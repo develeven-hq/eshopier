@@ -224,7 +224,8 @@
     "demoHintTitle": "Showcase Demo Credentials",
     "demoAdminLabel": "Admin",
     "demoCustomerLabel": "Customer",
-    "dbRequiredNote": "Live authentication requires DATABASE_URL synced to .env.local and seeded via pnpm db:seed."
+    "demoFillAdmin": "Use Admin",
+    "demoFillCustomer": "Use Customer"
   },
   "account": {
     "title": "Account",

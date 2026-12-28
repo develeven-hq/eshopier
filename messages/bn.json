@@ -224,7 +224,8 @@
     "demoHintTitle": "শোকেস ডেমো অ্যাকাউন্ট",
     "demoAdminLabel": "অ্যাডমিন",
     "demoCustomerLabel": "কাস্টমার",
-    "dbRequiredNote": "লাইভ লগইনের জন্য .env.local এ DATABASE_URL সেট করে pnpm db:seed রান করুন।"
+    "demoFillAdmin": "অ্যাডমিন পূরণ",
+    "demoFillCustomer": "কাস্টমার পূরণ"
   },
   "account": {
     "title": "অ্যাকাউন্ট",
