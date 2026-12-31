@@ -30,8 +30,6 @@ const hindSiliguri = Hind_Siliguri({
   display: 'swap',
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='eshopier-theme';var s=localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');}}catch(e){}})();`;
-
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -70,12 +68,8 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} ${hindSiliguri.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
           {children}

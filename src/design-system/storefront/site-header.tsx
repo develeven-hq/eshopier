@@ -5,7 +5,6 @@ import type { CurrencyCode } from '@/shared';
 import { CartDrawer } from './cart-drawer';
 import { CurrencySwitcher } from './currency-switcher';
 import { LocaleSwitcher } from './locale-switcher';
-import { ThemeToggle } from './theme-toggle';
 
 export interface SiteHeaderProps {
   readonly brandName: string;
@@ -73,7 +72,6 @@ export async function SiteHeader({
           <CartDrawer />
           <CurrencySwitcher activeCurrency={activeCurrency} />
           <LocaleSwitcher />
-          <ThemeToggle />
 
           {isAdmin ? (
             <Link

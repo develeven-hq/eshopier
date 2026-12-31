@@ -10,7 +10,6 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import {
-  Badge,
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
@@ -111,11 +110,6 @@ export default async function HomePage({
   return (
     <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 sm:py-20">
       <section className="border-b border-hairline pb-14">
-        <div className="mb-6 flex flex-wrap items-center gap-2.5">
-          <Badge variant="neutral">{tHome('eyebrow')}</Badge>
-          <Badge variant="accent">{activeCurrency}</Badge>
-        </div>
-
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
           {tHome('title')}
         </h1>

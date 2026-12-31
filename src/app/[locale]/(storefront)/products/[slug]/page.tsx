@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Badge, Surface } from '@/design-system/primitives';
+import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import {
   ProductAiQa,
   ProductCard,
@@ -108,7 +108,9 @@ export default async function ProductDetailPage({
               </Badge>
               <Badge variant="neutral">{product.categoryName}</Badge>
               {product.badgeLabel ? (
-                <Badge variant="signal">{product.badgeLabel}</Badge>
+                <Badge variant="neutral">
+                  {formatBadgeLabel(product.badgeLabel)}
+                </Badge>
               ) : null}
             </div>
 

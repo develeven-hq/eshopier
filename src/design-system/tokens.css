@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
   --surface-canvas: #f8f7f4;
   --surface-elevated: #ffffff;
@@ -20,26 +18,6 @@
 
   --status-signal: #b45309;
   --status-success: #15803d;
-}
-
-.dark {
-  --surface-canvas: #0e0f11;
-  --surface-elevated: #16181c;
-  --surface-subtle: #1d2026;
-
-  --text-ink: #f3f2ee;
-  --text-ink-secondary: #b4b7be;
-  --text-ink-muted: #7d828c;
-
-  --border-hairline: #262a31;
-  --border-strong: #393f4a;
-
-  --brand-accent: #3b82f6;
-  --brand-accent-hover: #60a5fa;
-  --brand-accent-foreground: #0b0d10;
-
-  --status-signal: #d97706;
-  --status-success: #22c55e;
 }
 
 @theme inline {
