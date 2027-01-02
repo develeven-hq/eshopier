@@ -92,7 +92,16 @@
     "qaSubmit": "Ask",
     "qaError": "Could not answer right now.",
     "recommendedTitle": "Complete Your Setup",
-    "recommendedSubtitle": "Complementary hardware and digital systems paired for this release."
+    "recommendedSubtitle": "Complementary hardware and digital systems paired for this release.",
+    "writeReviewTitle": "Write a Review",
+    "ratingLabel": "Rating",
+    "reviewTitleLabel": "Headline",
+    "reviewBodyLabel": "Your review",
+    "submitReview": "Submit Review",
+    "submittingReview": "Submitting…",
+    "reviewSubmitted": "Thank you! Your review is now live.",
+    "signInToReview": "Sign in to share your experience with this product.",
+    "signInReviewCta": "Sign in"
   },
   "cart": {
     "title": "Your Cart",
@@ -245,7 +254,22 @@
     "demoAdminLabel": "Admin",
     "demoCustomerLabel": "Customer",
     "demoFillAdmin": "Use Admin",
-    "demoFillCustomer": "Use Customer"
+    "demoFillCustomer": "Use Customer",
+    "forgotPasswordLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your account email and we will send you a password reset link.",
+    "sendResetButton": "Send Reset Link",
+    "sendingReset": "Sending…",
+    "resetSentMessage": "If an account matches that email, a reset link has been sent.",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Use at least 8 characters for your new password.",
+    "newPasswordLabel": "New password",
+    "confirmPasswordLabel": "Confirm password",
+    "passwordMismatch": "Passwords do not match.",
+    "resetButton": "Update Password",
+    "resetting": "Updating…",
+    "resetSuccessMessage": "Your password has been updated. You can now sign in.",
+    "invalidResetToken": "This password reset link is missing or expired."
   },
   "account": {
     "title": "Account",

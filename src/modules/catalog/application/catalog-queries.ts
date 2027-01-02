@@ -5,10 +5,12 @@ import type {
   CatalogProductCard,
   CategorySummary,
   ProductDetail,
+  ProductReviewView,
 } from '../domain/product';
 import {
   archiveAdminProduct as archiveAdminProductRepo,
   insertAdminProduct,
+  insertProductReview,
   patchAdminProduct,
   queryAdminCatalogStats,
   queryAdminProducts,
@@ -20,9 +22,11 @@ import {
   adminCreateProductSchema,
   adminUpdateProductSchema,
   catalogFilterSchema,
+  createReviewSchema,
   type AdminCreateProductInput,
   type AdminUpdateProductInput,
   type CatalogFilterInput,
+  type CreateReviewInput,
 } from '../schemas';
 
 export async function listCategories(
@@ -91,4 +95,21 @@ export async function updateAdminProduct(
 
 export async function archiveAdminProduct(productId: string): Promise<void> {
   return archiveAdminProductRepo(productId);
+}
+
+export async function submitProductReview(input: {
+  readonly productSlug: string;
+  readonly userId: string;
+  readonly authorName: string;
+  readonly review: CreateReviewInput;
+}): Promise<ProductReviewView> {
+  const parsed = createReviewSchema.parse(input.review);
+  return insertProductReview({
+    productSlug: input.productSlug,
+    userId: input.userId,
+    authorName: input.authorName,
+    rating: parsed.rating,
+    title: parsed.title,
+    body: parsed.body,
+  });
 }

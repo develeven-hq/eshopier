@@ -74,3 +74,11 @@ export const adminUpdateProductSchema = z.object({
 
 export type AdminCreateProductInput = z.infer<typeof adminCreateProductSchema>;
 export type AdminUpdateProductInput = z.infer<typeof adminUpdateProductSchema>;
+
+export const createReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().min(2).max(120),
+  body: z.string().trim().min(10).max(1200),
+});
+
+export type CreateReviewInput = z.infer<typeof createReviewSchema>;
