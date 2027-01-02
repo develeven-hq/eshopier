@@ -23,6 +23,13 @@ export type CatalogFilterInput = z.input<typeof catalogFilterSchema>;
 export type CatalogSort = z.infer<typeof catalogSortSchema>;
 export type CatalogTypeFilter = z.infer<typeof catalogTypeFilterSchema>;
 
+export const catalogPaginatedFilterSchema = catalogFilterSchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(48).default(12),
+});
+
+export type CatalogPaginatedFilterInput = z.input<typeof catalogPaginatedFilterSchema>;
+
 export const productStatusSchema = z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']);
 
 const adminProductTranslationSchema = z.object({

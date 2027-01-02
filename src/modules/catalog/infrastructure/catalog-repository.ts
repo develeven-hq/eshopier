@@ -23,6 +23,7 @@ import {
   type AdminProductRow,
   type CatalogProductCard,
   type CategorySummary,
+  type PaginatedCatalogResult,
   type ProductDetail,
   type ProductReviewView,
   type VariantPriceEntry,
@@ -102,44 +103,104 @@ export async function queryCatalogProducts(
   params: QueryCatalogParams,
 ): Promise<CatalogProductCard[]> {
   const db = getDb();
+
+  const conditions = [eq(products.status, 'ACTIVE')];
+  if (params.featuredOnly) {
+    conditions.push(eq(products.featured, true));
+  }
+  if (params.type !== 'ALL') {
+    conditions.push(eq(products.type, params.type));
+  }
+
+  let matchedCategoryRow: typeof categories.$inferSelect | undefined;
+  if (params.category) {
+    const [foundCat] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.slug, params.category))
+      .limit(1);
+    if (!foundCat) {
+      return [];
+    }
+    matchedCategoryRow = foundCat;
+    conditions.push(eq(products.categoryId, foundCat.id));
+  }
+
+  const matchedProducts = await db
+    .select()
+    .from(products)
+    .where(and(...conditions))
+    .orderBy(desc(products.featured), desc(products.createdAt));
+
+  if (matchedProducts.length === 0) {
+    return [];
+  }
+
+  const matchedProductIds = matchedProducts.map((p) => p.id);
+  const matchedCategoryIds = Array.from(
+    new Set(matchedProducts.map((p) => p.categoryId)),
+  );
+
   const [
-    allProducts,
-    allCategories,
+    catRows,
     catTrans,
     prodTrans,
-    allVariants,
-    allPrices,
-    allMedia,
-    allInventory,
-    allReviews,
+    matchedVariants,
+    matchedMedia,
+    matchedReviews,
     fxMap,
   ] = await Promise.all([
+    matchedCategoryRow
+      ? Promise.resolve([matchedCategoryRow])
+      : db.select().from(categories).where(inArray(categories.id, matchedCategoryIds)),
     db
       .select()
-      .from(products)
-      .where(eq(products.status, 'ACTIVE'))
-      .orderBy(desc(products.featured), desc(products.createdAt)),
-    db.select().from(categories),
-    db.select().from(categoryTranslations),
-    db.select().from(productTranslations),
-    db.select().from(productVariants).orderBy(desc(productVariants.isDefault), asc(productVariants.createdAt)),
-    db.select().from(variantPrices),
-    db.select().from(productMedia).orderBy(asc(productMedia.sortOrder)),
-    db.select().from(inventoryItems),
+      .from(categoryTranslations)
+      .where(inArray(categoryTranslations.categoryId, matchedCategoryIds)),
+    db
+      .select()
+      .from(productTranslations)
+      .where(inArray(productTranslations.productId, matchedProductIds)),
+    db
+      .select()
+      .from(productVariants)
+      .where(inArray(productVariants.productId, matchedProductIds))
+      .orderBy(desc(productVariants.isDefault), asc(productVariants.createdAt)),
+    db
+      .select()
+      .from(productMedia)
+      .where(inArray(productMedia.productId, matchedProductIds))
+      .orderBy(asc(productMedia.sortOrder)),
     db
       .select({
         productId: reviews.productId,
         rating: reviews.rating,
       })
-      .from(reviews),
+      .from(reviews)
+      .where(inArray(reviews.productId, matchedProductIds)),
     loadFxRateMap(),
   ]);
 
-  const categoryById = new Map(allCategories.map((c) => [c.id, c]));
-  const invByVariant = new Map(allInventory.map((i) => [i.variantId, i]));
+  const matchedVariantIds = matchedVariants.map((v) => v.id);
+  const [matchedPrices, matchedInventory] =
+    matchedVariantIds.length > 0
+      ? await Promise.all([
+          db
+            .select()
+            .from(variantPrices)
+            .where(inArray(variantPrices.variantId, matchedVariantIds)),
+          db
+            .select()
+            .from(inventoryItems)
+            .where(inArray(inventoryItems.variantId, matchedVariantIds)),
+        ])
+      : [[], []];
+
+  const categoryById = new Map(catRows.map((c) => [c.id, c]));
+  const invByVariant = new Map(matchedInventory.map((i) => [i.variantId, i]));
 
   const pricesByVariant = new Map<string, VariantPriceEntry[]>();
-  for (const p of allPrices) {
+  for (const p of matchedPrices) {
     const list = pricesByVariant.get(p.variantId) ?? [];
     list.push({
       currencyCode: p.currencyCode,
@@ -150,7 +211,7 @@ export async function queryCatalogProducts(
   }
 
   const reviewStats = new Map<string, { sum: number; count: number }>();
-  for (const r of allReviews) {
+  for (const r of matchedReviews) {
     const entry = reviewStats.get(r.productId) ?? { sum: 0, count: 0 };
     entry.sum += r.rating;
     entry.count += 1;
@@ -160,13 +221,9 @@ export async function queryCatalogProducts(
   const searchLower = params.q?.trim().toLowerCase();
 
   const cards: CatalogProductCard[] = [];
-  for (const prod of allProducts) {
-    if (params.featuredOnly && !prod.featured) continue;
-    if (params.type !== 'ALL' && prod.type !== params.type) continue;
-
+  for (const prod of matchedProducts) {
     const category = categoryById.get(prod.categoryId);
     if (!category) continue;
-    if (params.category && category.slug !== params.category) continue;
 
     const trans = pickTranslation(
       prodTrans.filter((t) => t.productId === prod.id),
@@ -199,7 +256,7 @@ export async function queryCatalogProducts(
       if (!haystack.includes(searchLower)) continue;
     }
 
-    const variants = allVariants.filter((v) => v.productId === prod.id);
+    const variants = matchedVariants.filter((v) => v.productId === prod.id);
     const defaultVariant = variants.find((v) => v.isDefault) ?? variants[0];
     if (!defaultVariant) continue;
 
@@ -209,7 +266,7 @@ export async function queryCatalogProducts(
       params.currency,
     );
     const inv = invByVariant.get(defaultVariant.id);
-    const media = allMedia.find((m) => m.productId === prod.id);
+    const media = matchedMedia.find((m) => m.productId === prod.id);
     const rev = reviewStats.get(prod.id);
 
     cards.push({
@@ -261,6 +318,24 @@ export async function queryCatalogProducts(
   }
 
   return cards;
+}
+
+export async function queryCatalogProductsPaginated(
+  params: QueryCatalogParams & { readonly page: number; readonly pageSize: number },
+): Promise<PaginatedCatalogResult> {
+  const all = await queryCatalogProducts(params);
+  const totalItems = all.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / params.pageSize));
+  const page = Math.min(Math.max(1, params.page), totalPages);
+  const start = (page - 1) * params.pageSize;
+
+  return {
+    items: all.slice(start, start + params.pageSize),
+    totalItems,
+    page,
+    pageSize: params.pageSize,
+    totalPages,
+  };
 }
 
 export async function queryProductBySlug(

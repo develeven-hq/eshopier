@@ -64,7 +64,10 @@
     "stockInStock": "In stock",
     "stockLowStock": "Low stock",
     "stockOutOfStock": "Out of stock",
-    "stockInstantDigital": "Instant digital"
+    "stockInstantDigital": "Instant digital",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {totalPages}"
   },
   "product": {
     "backToCatalog": "Back to catalog",

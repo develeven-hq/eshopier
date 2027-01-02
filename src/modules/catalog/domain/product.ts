@@ -131,6 +131,14 @@ export interface AdminCatalogStats {
   readonly totalCategories: number;
 }
 
+export interface PaginatedCatalogResult {
+  readonly items: readonly CatalogProductCard[];
+  readonly totalItems: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly totalPages: number;
+}
+
 export function resolveVariantPrice(
   prices: readonly VariantPriceEntry[],
   fxRates: Readonly<Partial<Record<CurrencyCode, number>>>,

@@ -4,6 +4,7 @@ import type {
   AdminProductRow,
   CatalogProductCard,
   CategorySummary,
+  PaginatedCatalogResult,
   ProductDetail,
   ProductReviewView,
 } from '../domain/product';
@@ -15,6 +16,7 @@ import {
   queryAdminCatalogStats,
   queryAdminProducts,
   queryCatalogProducts,
+  queryCatalogProductsPaginated,
   queryCategories,
   queryProductBySlug,
 } from '../infrastructure/catalog-repository';
@@ -22,10 +24,12 @@ import {
   adminCreateProductSchema,
   adminUpdateProductSchema,
   catalogFilterSchema,
+  catalogPaginatedFilterSchema,
   createReviewSchema,
   type AdminCreateProductInput,
   type AdminUpdateProductInput,
   type CatalogFilterInput,
+  type CatalogPaginatedFilterInput,
   type CreateReviewInput,
 } from '../schemas';
 
@@ -46,6 +50,22 @@ export async function listCatalogProducts(
     type: parsed.type,
     sort: parsed.sort,
     q: parsed.q,
+  });
+}
+
+export async function listCatalogProductsPaginated(
+  input: CatalogPaginatedFilterInput,
+): Promise<PaginatedCatalogResult> {
+  const parsed = catalogPaginatedFilterSchema.parse(input);
+  return queryCatalogProductsPaginated({
+    locale: parsed.locale,
+    currency: parsed.currency,
+    category: parsed.category,
+    type: parsed.type,
+    sort: parsed.sort,
+    q: parsed.q,
+    page: parsed.page,
+    pageSize: parsed.pageSize,
   });
 }
 
