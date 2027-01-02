@@ -1,4 +1,5 @@
-import { Download, Truck } from 'lucide-react';
+import { Download, Lock, Truck } from 'lucide-react';
+import { headers } from 'next/headers';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -10,13 +11,16 @@ import {
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listOrderDigitalEntitlements } from '@/modules/digital-delivery';
+import { canAccessAdmin, getSessionFromHeaders } from '@/modules/identity';
 import { getOrderByNumber } from '@/modules/orders';
-import { formatMoney } from '@/shared';
+import { formatMoney, verifyOrderAccessToken } from '@/shared';
 
 export default async function OrderDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; orderNumber: string }>;
+  searchParams: Promise<{ token?: string }>;
 }) {
   const { locale, orderNumber } = await params;
   if (!hasLocale(routing.locales, locale)) {
@@ -24,7 +28,11 @@ export default async function OrderDetailPage({
   }
   setRequestLocale(locale);
 
-  const t = await getTranslations('orders');
+  const [t, sp, reqHeaders] = await Promise.all([
+    getTranslations('orders'),
+    searchParams,
+    headers(),
+  ]);
   const activeLocale = locale as 'en' | 'bn';
 
   if (!process.env.DATABASE_URL) {
@@ -38,13 +46,50 @@ export default async function OrderDetailPage({
     );
   }
 
-  const order = await getOrderByNumber(orderNumber);
+  const [order, sessionUser] = await Promise.all([
+    getOrderByNumber(orderNumber),
+    getSessionFromHeaders(reqHeaders),
+  ]);
   if (!order) {
     notFound();
   }
 
+  const isOwnerOrAdmin = Boolean(
+    sessionUser && (canAccessAdmin(sessionUser.role) || order.userId === sessionUser.id),
+  );
+  const hasValidToken = verifyOrderAccessToken(
+    order.orderNumber,
+    order.customerEmail,
+    sp.token,
+  );
+
+  if (!isOwnerOrAdmin && !hasValidToken) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20">
+        <Surface tone="elevated" className="space-y-4 p-8 text-center">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-hairline bg-subtle text-ink-secondary">
+            <Lock className="h-5 w-5" />
+          </div>
+          <h1 className="text-xl font-semibold text-ink">
+            {t('accessDeniedTitle')}
+          </h1>
+          <p className="text-sm text-ink-secondary">{t('accessDeniedDesc')}</p>
+          <div className="pt-2">
+            <Link
+              href={`/sign-in?next=/orders/${order.orderNumber}`}
+              className={getButtonClassName('primary', 'sm')}
+            >
+              {t('signInToView')}
+            </Link>
+          </div>
+        </Surface>
+      </div>
+    );
+  }
+
   const entitlements = await listOrderDigitalEntitlements(order.id);
   const hasPhysical = order.fulfillmentGroups.some((g) => g.type === 'PHYSICAL');
+  const tokenSuffix = sp.token ? `?token=${encodeURIComponent(sp.token)}` : '';
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6 sm:py-16">
@@ -168,7 +213,7 @@ export default async function OrderDetailPage({
                 </p>
               </div>
               <a
-                href={`/api/v1/digital/download/${ent.id}`}
+                href={`/api/v1/digital/download/${ent.id}${tokenSuffix}`}
                 className={getButtonClassName('outline', 'sm')}
               >
                 <Download className="h-3.5 w-3.5" />

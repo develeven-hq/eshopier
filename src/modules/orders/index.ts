@@ -1,4 +1,5 @@
 export {
+  claimGuestOrdersForUser,
   createOrderRecord,
   findOrderByIdempotencyKey,
   getAdminOrderKpis,

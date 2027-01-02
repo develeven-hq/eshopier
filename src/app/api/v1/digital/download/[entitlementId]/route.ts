@@ -1,11 +1,11 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { authorizeAndReadDownload } from '@/modules/digital-delivery';
-import { canAccessAdmin, requireSession } from '@/modules/identity';
+import { canAccessAdmin, getSessionFromHeaders } from '@/modules/identity';
 import { ensureDatabaseConfigured, handleApiError } from '../../../_lib/http';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ entitlementId: string }> },
 ) {
   const missingDb = ensureDatabaseConfigured();
@@ -14,12 +14,24 @@ export async function GET(
   try {
     const { entitlementId } = await context.params;
     const reqHeaders = await headers();
-    const sessionUser = await requireSession(reqHeaders);
+    const sessionUser = await getSessionFromHeaders(reqHeaders);
+    const token = new URL(request.url).searchParams.get('token');
+
+    if (!sessionUser && !token) {
+      return NextResponse.json(
+        {
+          error: 'UNAUTHORIZED',
+          message: 'Sign in or provide a valid order access token to download this file.',
+        },
+        { status: 401 },
+      );
+    }
 
     const file = await authorizeAndReadDownload({
       entitlementId,
-      requesterUserId: sessionUser.id,
-      isAdmin: canAccessAdmin(sessionUser.role),
+      requesterUserId: sessionUser?.id ?? null,
+      isAdmin: sessionUser ? canAccessAdmin(sessionUser.role) : false,
+      accessToken: token,
       ipAddress: reqHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
       userAgent: reqHeaders.get('user-agent'),
     });

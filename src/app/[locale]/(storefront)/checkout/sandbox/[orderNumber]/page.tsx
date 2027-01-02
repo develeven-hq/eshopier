@@ -10,7 +10,7 @@ export default async function SandboxCheckoutPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; orderNumber: string }>;
-  searchParams: Promise<{ provider?: string }>;
+  searchParams: Promise<{ provider?: string; token?: string }>;
 }) {
   const { locale, orderNumber } = await params;
   if (!hasLocale(routing.locales, locale)) {
@@ -36,6 +36,7 @@ export default async function SandboxCheckoutPage({
         orderNumber={order.orderNumber}
         provider={sp.provider ?? order.paymentProvider}
         total={{ amountMinor: order.totalMinor, currency: order.currencyCode }}
+        accessToken={sp.token ?? null}
       />
     </div>
   );

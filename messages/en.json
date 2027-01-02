@@ -165,7 +165,10 @@
     "downloadBtn": "Download",
     "trackBtn": "Track Physical Shipment",
     "notFoundTitle": "Order not found",
-    "notFoundDesc": "Please double-check your order number and try again."
+    "notFoundDesc": "Please double-check your order number and try again.",
+    "accessDeniedTitle": "Access restricted",
+    "accessDeniedDesc": "Sign in with the account that placed this order or open the secure link from your order confirmation.",
+    "signInToView": "Sign in to view order"
   },
   "track": {
     "title": "Track Shipment",

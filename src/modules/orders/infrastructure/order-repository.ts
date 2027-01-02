@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   fulfillmentGroups,
@@ -302,6 +302,25 @@ export async function setFulfillmentGroupStatus(
     .update(fulfillmentGroups)
     .set({ status, updatedAt: new Date() })
     .where(eq(fulfillmentGroups.id, groupId));
+}
+
+export async function attachGuestOrdersToUser(
+  userId: string,
+  email: string,
+): Promise<number> {
+  const db = getDb();
+  const normalized = email.trim().toLowerCase();
+  const updated = await db
+    .update(orders)
+    .set({ userId, updatedAt: new Date() })
+    .where(
+      and(
+        isNull(orders.userId),
+        sql`lower(${orders.customerEmail}) = ${normalized}`,
+      ),
+    )
+    .returning({ id: orders.id });
+  return updated.length;
 }
 
 export async function queryAdminOrderKpis(): Promise<AdminOrderKpis> {
