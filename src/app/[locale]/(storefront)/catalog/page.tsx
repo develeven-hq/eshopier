@@ -14,7 +14,7 @@ import { routing } from '@/i18n/routing';
 import {
   catalogSortSchema,
   catalogTypeFilterSchema,
-  listCatalogProducts,
+  listCatalogProductsPaginated,
   listCategories,
   type CatalogProductCard,
   type CategorySummary,
@@ -49,6 +49,7 @@ export default async function CatalogPage({
     type?: string;
     sort?: string;
     q?: string;
+    page?: string;
   }>;
 }) {
   const { locale } = await params;
@@ -78,23 +79,35 @@ export default async function CatalogPage({
 
   const activeCategory = sp.category?.trim() || undefined;
   const activeQuery = sp.q?.trim() || undefined;
+  const parsedPage = Number.parseInt(sp.page ?? '1', 10);
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   let categories: CategorySummary[] = [];
-  let products: CatalogProductCard[] = [];
+  let products: readonly CatalogProductCard[] = [];
+  let totalItems = 0;
+  let currentPage = 1;
+  let totalPages = 1;
 
   if (process.env.DATABASE_URL) {
     try {
-      [categories, products] = await Promise.all([
+      const [cats, paginated] = await Promise.all([
         listCategories(activeLocale),
-        listCatalogProducts({
+        listCatalogProductsPaginated({
           locale: activeLocale,
           currency: activeCurrency,
           category: activeCategory,
           type: activeType,
           sort: activeSort,
           q: activeQuery,
+          page: requestedPage,
+          pageSize: 12,
         }),
       ]);
+      categories = cats;
+      products = paginated.items;
+      totalItems = paginated.totalItems;
+      currentPage = paginated.page;
+      totalPages = paginated.totalPages;
     } catch {
       // Fallback cleanly when database isn't synced yet.
     }
@@ -105,16 +118,19 @@ export default async function CatalogPage({
     type?: string | undefined;
     sort?: string | undefined;
     q?: string | undefined;
+    page?: number | undefined;
   }): string {
     const qs = new URLSearchParams();
     const cat = overrides.category === undefined ? activeCategory : overrides.category;
     const type = overrides.type === undefined ? activeType : overrides.type;
     const sort = overrides.sort === undefined ? activeSort : overrides.sort;
     const q = overrides.q === undefined ? activeQuery : overrides.q;
+    const page = overrides.page;
     if (cat) qs.set('category', cat);
     if (type && type !== 'ALL') qs.set('type', type);
     if (sort && sort !== 'featured') qs.set('sort', sort);
     if (q) qs.set('q', q);
+    if (page && page > 1) qs.set('page', String(page));
     const query = qs.toString();
     return query ? `/catalog?${query}` : '/catalog';
   }
@@ -132,7 +148,7 @@ export default async function CatalogPage({
             </p>
           </div>
           <p className="font-mono text-xs uppercase tracking-wider text-ink-muted">
-            {tCatalog('resultsCount', { count: products.length })}
+            {tCatalog('resultsCount', { count: totalItems })}
           </p>
         </div>
 
@@ -262,34 +278,67 @@ export default async function CatalogPage({
       ) : null}
 
       {products.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => {
-            const stock = getStockPresentation(product.stockStatus, tCatalog);
-            return (
-              <ProductCard
-                key={product.id}
-                slug={product.slug}
-                type={product.type}
-                brand={product.brand}
-                badgeLabel={product.badgeLabel}
-                categoryName={product.categoryName}
-                title={product.title}
-                subtitle={product.subtitle}
-                imageUrl={product.imageUrl}
-                imageAlt={product.imageAlt}
-                defaultSku={product.defaultSku}
-                variantCount={product.variantCount}
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                stockLabel={stock.label}
-                stockTone={stock.tone}
-                variantsLabel={tCatalog('variantsCount', {
-                  count: product.variantCount,
-                })}
-                locale={activeLocale}
-              />
-            );
-          })}
+        <div className="space-y-10">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product) => {
+              const stock = getStockPresentation(product.stockStatus, tCatalog);
+              return (
+                <ProductCard
+                  key={product.id}
+                  slug={product.slug}
+                  type={product.type}
+                  brand={product.brand}
+                  badgeLabel={product.badgeLabel}
+                  categoryName={product.categoryName}
+                  title={product.title}
+                  subtitle={product.subtitle}
+                  imageUrl={product.imageUrl}
+                  imageAlt={product.imageAlt}
+                  defaultSku={product.defaultSku}
+                  variantCount={product.variantCount}
+                  price={product.price}
+                  compareAtPrice={product.compareAtPrice}
+                  stockLabel={stock.label}
+                  stockTone={stock.tone}
+                  variantsLabel={tCatalog('variantsCount', {
+                    count: product.variantCount,
+                  })}
+                  locale={activeLocale}
+                />
+              );
+            })}
+          </div>
+
+          {totalPages > 1 ? (
+            <nav
+              aria-label="Pagination"
+              className="flex items-center justify-between border-t border-hairline pt-6"
+            >
+              {currentPage > 1 ? (
+                <Link
+                  href={buildHref({ page: currentPage - 1 })}
+                  className={getButtonClassName('outline', 'sm')}
+                >
+                  {tCatalog('prevPage')}
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="font-mono text-xs text-ink-muted">
+                {tCatalog('pageOf', { page: currentPage, totalPages })}
+              </span>
+              {currentPage < totalPages ? (
+                <Link
+                  href={buildHref({ page: currentPage + 1 })}
+                  className={getButtonClassName('outline', 'sm')}
+                >
+                  {tCatalog('nextPage')}
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          ) : null}
         </div>
       ) : (
         <Surface tone="subtle" className="space-y-4 p-12 text-center">

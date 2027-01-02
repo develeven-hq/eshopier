@@ -17,8 +17,10 @@ import { ProductCard } from '@/design-system/storefront';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import {
-  getFeaturedProducts,
-  listCategories,
+  getCachedCategories,
+  getCachedFeaturedProducts,
+} from '@/app/_lib/catalog-cache';
+import {
   type CatalogProductCard,
   type CategorySummary,
 } from '@/modules/catalog';
@@ -72,8 +74,8 @@ export default async function HomePage({
   if (process.env.DATABASE_URL) {
     try {
       [featuredProducts, categories] = await Promise.all([
-        getFeaturedProducts(activeLocale, activeCurrency),
-        listCategories(activeLocale),
+        getCachedFeaturedProducts(activeLocale, activeCurrency),
+        getCachedCategories(activeLocale),
       ]);
     } catch {
       // Keep storefront resilient when database is temporarily unreachable.

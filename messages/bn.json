@@ -64,7 +64,10 @@
     "stockInStock": "স্টকে আছে",
     "stockLowStock": "কম স্টক",
     "stockOutOfStock": "স্টক শেষ",
-    "stockInstantDigital": "ইনস্ট্যান্ট ডিজিটাল"
+    "stockInstantDigital": "ইনস্ট্যান্ট ডিজিটাল",
+    "prevPage": "পূর্ববর্তী",
+    "nextPage": "পরবর্তী",
+    "pageOf": "পৃষ্ঠা {page} / {totalPages}"
   },
   "product": {
     "backToCatalog": "ক্যাটালগে ফিরে যান",

@@ -6,6 +6,7 @@ import {
   updateAdminProduct,
 } from '@/modules/catalog';
 import { requireRole } from '@/modules/identity';
+import { invalidateCatalogCache } from '@/app/_lib/catalog-cache';
 import { ensureDatabaseConfigured, handleApiError } from '../../../_lib/http';
 
 export async function PATCH(
@@ -20,6 +21,7 @@ export async function PATCH(
     const { productId } = await context.params;
     const parsed = adminUpdateProductSchema.parse(await request.json());
     const product = await updateAdminProduct(productId, parsed);
+    invalidateCatalogCache();
     return NextResponse.json({ product });
   } catch (error) {
     return handleApiError(error);
@@ -37,6 +39,7 @@ export async function DELETE(
     await requireRole(await headers(), 'STAFF');
     const { productId } = await context.params;
     await archiveAdminProduct(productId);
+    invalidateCatalogCache();
     return NextResponse.json({ archived: true });
   } catch (error) {
     return handleApiError(error);
