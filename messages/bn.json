@@ -178,7 +178,11 @@
     "notFoundDesc": "অর্ডার নম্বরটি সঠিক কিনা যাচাই করে আবার চেষ্টা করুন।",
     "accessDeniedTitle": "অ্যাক্সেস সীমিত",
     "accessDeniedDesc": "এই অর্ডারটি যে অ্যাকাউন্ট থেকে করা হয়েছে সেটি দিয়ে সাইন ইন করুন অথবা অর্ডার কনফার্মেশনের নিরাপদ লিংকটি ব্যবহার করুন।",
-    "signInToView": "অর্ডার দেখতে সাইন ইন করুন"
+    "signInToView": "অর্ডার দেখতে সাইন ইন করুন",
+    "printInvoice": "ইনভয়েস প্রিন্ট",
+    "cancelOrder": "অর্ডার বাতিল",
+    "cancelling": "বাতিল হচ্ছে…",
+    "confirmCancel": "নিশ্চিত করুন"
   },
   "track": {
     "title": "শিপমেন্ট ট্র্যাক করুন",
@@ -335,7 +339,10 @@
     "couponSaved": "কুপন তৈরি হয়েছে।",
     "activateBtn": "চালু করুন",
     "deactivateBtn": "বন্ধ করুন",
-    "deleteBtn": "মুছুন"
+    "deleteBtn": "মুছুন",
+    "refundBtn": "রিফান্ড",
+    "cancelOrderBtn": "বাতিল করুন",
+    "confirmAction": "নিশ্চিত"
   },
   "footer": {
     "description": "DevEleven-এর কিউরেটেড প্রিসিশন হার্ডওয়্যার ও ইনস্ট্যান্ট ডিজিটাল টুলস।",
