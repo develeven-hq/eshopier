@@ -92,7 +92,16 @@
     "qaSubmit": "Ask",
     "qaError": "Could not answer right now.",
     "recommendedTitle": "Complete Your Setup",
-    "recommendedSubtitle": "Complementary hardware and digital systems paired for this release."
+    "recommendedSubtitle": "Complementary hardware and digital systems paired for this release.",
+    "writeReviewTitle": "Write a Review",
+    "ratingLabel": "Rating",
+    "reviewTitleLabel": "Headline",
+    "reviewBodyLabel": "Your review",
+    "submitReview": "Submit Review",
+    "submittingReview": "Submitting…",
+    "reviewSubmitted": "Thank you! Your review is now live.",
+    "signInToReview": "Sign in to share your experience with this product.",
+    "signInReviewCta": "Sign in"
   },
   "cart": {
     "title": "Your Cart",

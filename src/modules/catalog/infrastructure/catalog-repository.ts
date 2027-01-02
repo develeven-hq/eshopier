@@ -6,6 +6,8 @@ import {
   categoryTranslations,
   fxRates,
   inventoryItems,
+  orderItems,
+  orders,
   productMedia,
   products,
   productTranslations,
@@ -22,6 +24,7 @@ import {
   type CatalogProductCard,
   type CategorySummary,
   type ProductDetail,
+  type ProductReviewView,
   type VariantPriceEntry,
 } from '../domain/product';
 import type {
@@ -702,4 +705,74 @@ export async function archiveAdminProduct(productId: string): Promise<void> {
   if (!updated) {
     throw new NotFoundError(`Product "${productId}" not found.`);
   }
+}
+
+export async function insertProductReview(input: {
+  readonly productSlug: string;
+  readonly userId: string;
+  readonly authorName: string;
+  readonly rating: number;
+  readonly title: string;
+  readonly body: string;
+}): Promise<ProductReviewView> {
+  const db = getDb();
+  const [product] = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(and(eq(products.slug, input.productSlug), eq(products.status, 'ACTIVE')))
+    .limit(1);
+
+  if (!product) {
+    throw new NotFoundError(`Product "${input.productSlug}" not found.`);
+  }
+
+  const existing = await db
+    .select({ id: reviews.id })
+    .from(reviews)
+    .where(and(eq(reviews.productId, product.id), eq(reviews.userId, input.userId)))
+    .limit(1);
+  if (existing.length > 0) {
+    throw new ConflictError('You have already submitted a review for this product.');
+  }
+
+  const purchaseRows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .where(
+      and(
+        eq(orders.userId, input.userId),
+        eq(orderItems.productId, product.id),
+        inArray(orders.status, ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED']),
+      ),
+    )
+    .limit(1);
+
+  const [created] = await db
+    .insert(reviews)
+    .values({
+      id: `rev_${crypto.randomUUID()}`,
+      productId: product.id,
+      userId: input.userId,
+      authorName: input.authorName,
+      rating: input.rating,
+      title: input.title,
+      body: input.body,
+      verifiedPurchase: purchaseRows.length > 0,
+    })
+    .returning();
+
+  if (!created) {
+    throw new Error('Failed to create review');
+  }
+
+  return {
+    id: created.id,
+    authorName: created.authorName,
+    rating: created.rating,
+    title: created.title,
+    body: created.body,
+    verifiedPurchase: created.verifiedPurchase,
+    createdAt: created.createdAt.toISOString(),
+  };
 }

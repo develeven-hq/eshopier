@@ -92,7 +92,16 @@
     "qaSubmit": "জিজ্ঞাসা করুন",
     "qaError": "এই মুহূর্তে উত্তর দেওয়া যাচ্ছে না।",
     "recommendedTitle": "আপনার সেটআপ সম্পূর্ণ করুন",
-    "recommendedSubtitle": "এই পণ্যের সাথে মানানসই হার্ডওয়্যার ও ডিজিটাল সিস্টেম।"
+    "recommendedSubtitle": "এই পণ্যের সাথে মানানসই হার্ডওয়্যার ও ডিজিটাল সিস্টেম।",
+    "writeReviewTitle": "রিভিউ লিখুন",
+    "ratingLabel": "রেটিং",
+    "reviewTitleLabel": "শিরোনাম",
+    "reviewBodyLabel": "আপনার রিভিউ",
+    "submitReview": "রিভিউ জমা দিন",
+    "submittingReview": "জমা হচ্ছে…",
+    "reviewSubmitted": "ধন্যবাদ! আপনার রিভিউ প্রকাশিত হয়েছে।",
+    "signInToReview": "রিভিউ লিখতে অনুগ্রহ করে সাইন ইন করুন।",
+    "signInReviewCta": "সাইন ইন"
   },
   "cart": {
     "title": "আপনার কার্ট",

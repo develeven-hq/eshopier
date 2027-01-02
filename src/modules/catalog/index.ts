@@ -7,6 +7,7 @@ export {
   listAdminProducts,
   listCatalogProducts,
   listCategories,
+  submitProductReview,
   updateAdminProduct,
 } from './application/catalog-queries';
 export {
@@ -32,10 +33,12 @@ export {
   catalogFilterSchema,
   catalogSortSchema,
   catalogTypeFilterSchema,
+  createReviewSchema,
   productStatusSchema,
   type AdminCreateProductInput,
   type AdminUpdateProductInput,
   type CatalogFilterInput,
   type CatalogSort,
   type CatalogTypeFilter,
+  type CreateReviewInput,
 } from './schemas';

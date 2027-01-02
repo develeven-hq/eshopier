@@ -1,6 +1,6 @@
 import { ArrowLeft, CheckCircle2, Star } from 'lucide-react';
 import Image from 'next/image';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -8,12 +8,14 @@ import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import {
   ProductAiQa,
   ProductCard,
+  ProductReviewForm,
   ProductVariantPanel,
 } from '@/design-system/storefront';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { getProductRecommendations } from '@/modules/ai';
 import { getProductBySlug, type CatalogProductCard } from '@/modules/catalog';
+import { getSessionFromHeaders } from '@/modules/identity';
 import { getLiveStoreConfig } from '@/modules/store-config';
 import { CURRENCY_COOKIE_NAME, parseCurrencyCookie } from '@/shared';
 
@@ -62,13 +64,14 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const [product, recommended] = await Promise.all([
+  const [product, recommended, sessionUser] = await Promise.all([
     getProductBySlug(slug, activeLocale, activeCurrency),
     getProductRecommendations({
       productSlug: slug,
       locale: activeLocale,
       currency: activeCurrency,
     }),
+    getSessionFromHeaders(await headers()),
   ]);
   if (!product) {
     notFound();
@@ -208,6 +211,20 @@ export default async function ProductDetailPage({
           ) : (
             <Surface tone="subtle" className="p-6 text-xs text-ink-secondary">
               {tProduct('noReviews')}
+            </Surface>
+          )}
+
+          {sessionUser ? (
+            <ProductReviewForm productSlug={product.slug} />
+          ) : (
+            <Surface tone="subtle" className="flex items-center justify-between gap-4 p-4 text-xs">
+              <span className="text-ink-secondary">{tProduct('signInToReview')}</span>
+              <Link
+                href={`/sign-in?next=/products/${product.slug}`}
+                className="font-medium text-ink underline underline-offset-4"
+              >
+                {tProduct('signInReviewCta')}
+              </Link>
             </Surface>
           )}
         </div>
