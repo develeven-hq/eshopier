@@ -6,17 +6,21 @@ import { ConflictError } from '@/shared';
 import { computeReservationExpiry } from '../domain/reservation-rules';
 import type { ReserveItemInput } from '../schemas';
 
+export interface SweepReservationsResult {
+  readonly releasedCount: number;
+  readonly expiredOrderIds: readonly string[];
+}
+
 export async function reserveItemsAtomically(
   orderId: string,
   items: readonly ReserveItemInput[],
 ): Promise<{ expiresAt: Date }> {
   const db = getDb();
   const expiresAt = computeReservationExpiry();
-  const acquired: Array<{ id: string; variantId: string; quantity: number }> = [];
 
-  try {
+  await db.transaction(async (tx) => {
     for (const item of items) {
-      const updated = await db
+      const updated = await tx
         .update(inventoryItems)
         .set({
           reserved: sql`${inventoryItems.reserved} + ${item.quantity}`,
@@ -37,64 +41,50 @@ export async function reserveItemsAtomically(
         );
       }
 
-      const id = `res_${crypto.randomUUID()}`;
-      await db.insert(stockReservations).values({
-        id,
+      await tx.insert(stockReservations).values({
+        id: `res_${crypto.randomUUID()}`,
         orderId,
         variantId: item.variantId,
         quantity: item.quantity,
         status: 'ACTIVE',
         expiresAt,
       });
-      acquired.push({ id, variantId: item.variantId, quantity: item.quantity });
     }
-    return { expiresAt };
-  } catch (error) {
-    // Compensate any reservations acquired earlier in this batch.
-    for (const item of acquired) {
-      await db
-        .update(inventoryItems)
-        .set({
-          reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${item.quantity})`,
-          updatedAt: new Date(),
-        })
-        .where(eq(inventoryItems.variantId, item.variantId));
-      await db
-        .update(stockReservations)
-        .set({ status: 'RELEASED', updatedAt: new Date() })
-        .where(eq(stockReservations.id, item.id));
-    }
-    throw error;
-  }
+  });
+
+  return { expiresAt };
 }
 
 export async function consumeReservationsForOrder(orderId: string): Promise<void> {
   const db = getDb();
-  const active = await db
-    .select()
-    .from(stockReservations)
-    .where(
-      and(
-        eq(stockReservations.orderId, orderId),
-        eq(stockReservations.status, 'ACTIVE'),
-      ),
-    );
 
-  for (const res of active) {
-    await db
-      .update(inventoryItems)
-      .set({
-        onHand: sql`GREATEST(0, ${inventoryItems.onHand} - ${res.quantity})`,
-        reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(inventoryItems.variantId, res.variantId));
-
-    await db
+  await db.transaction(async (tx) => {
+    // Atomically transition ACTIVE rows first so concurrent webhooks never double-decrement.
+    const claimed = await tx
       .update(stockReservations)
       .set({ status: 'CONSUMED', updatedAt: new Date() })
-      .where(eq(stockReservations.id, res.id));
-  }
+      .where(
+        and(
+          eq(stockReservations.orderId, orderId),
+          eq(stockReservations.status, 'ACTIVE'),
+        ),
+      )
+      .returning({
+        variantId: stockReservations.variantId,
+        quantity: stockReservations.quantity,
+      });
+
+    for (const res of claimed) {
+      await tx
+        .update(inventoryItems)
+        .set({
+          onHand: sql`GREATEST(0, ${inventoryItems.onHand} - ${res.quantity})`,
+          reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
+          updatedAt: new Date(),
+        })
+        .where(eq(inventoryItems.variantId, res.variantId));
+    }
+  });
 }
 
 export async function releaseReservationsForOrder(
@@ -102,60 +92,70 @@ export async function releaseReservationsForOrder(
   reasonStatus: 'RELEASED' | 'EXPIRED' = 'RELEASED',
 ): Promise<number> {
   const db = getDb();
-  const active = await db
-    .select()
-    .from(stockReservations)
-    .where(
-      and(
-        eq(stockReservations.orderId, orderId),
-        eq(stockReservations.status, 'ACTIVE'),
-      ),
-    );
 
-  for (const res of active) {
-    await db
-      .update(inventoryItems)
-      .set({
-        reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(inventoryItems.variantId, res.variantId));
-
-    await db
+  return db.transaction(async (tx) => {
+    const claimed = await tx
       .update(stockReservations)
       .set({ status: reasonStatus, updatedAt: new Date() })
-      .where(eq(stockReservations.id, res.id));
-  }
+      .where(
+        and(
+          eq(stockReservations.orderId, orderId),
+          eq(stockReservations.status, 'ACTIVE'),
+        ),
+      )
+      .returning({
+        variantId: stockReservations.variantId,
+        quantity: stockReservations.quantity,
+      });
 
-  return active.length;
+    for (const res of claimed) {
+      await tx
+        .update(inventoryItems)
+        .set({
+          reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
+          updatedAt: new Date(),
+        })
+        .where(eq(inventoryItems.variantId, res.variantId));
+    }
+
+    return claimed.length;
+  });
 }
 
-export async function sweepExpiredActiveReservations(): Promise<number> {
+export async function sweepExpiredActiveReservations(): Promise<SweepReservationsResult> {
   const db = getDb();
-  const expired = await db
-    .select()
-    .from(stockReservations)
-    .where(
-      and(
-        eq(stockReservations.status, 'ACTIVE'),
-        lt(stockReservations.expiresAt, new Date()),
-      ),
-    );
 
-  for (const res of expired) {
-    await db
-      .update(inventoryItems)
-      .set({
-        reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(inventoryItems.variantId, res.variantId));
-
-    await db
+  return db.transaction(async (tx) => {
+    const claimed = await tx
       .update(stockReservations)
       .set({ status: 'EXPIRED', updatedAt: new Date() })
-      .where(eq(stockReservations.id, res.id));
-  }
+      .where(
+        and(
+          eq(stockReservations.status, 'ACTIVE'),
+          lt(stockReservations.expiresAt, new Date()),
+        ),
+      )
+      .returning({
+        orderId: stockReservations.orderId,
+        variantId: stockReservations.variantId,
+        quantity: stockReservations.quantity,
+      });
 
-  return expired.length;
+    const expiredOrderIds = new Set<string>();
+    for (const res of claimed) {
+      expiredOrderIds.add(res.orderId);
+      await tx
+        .update(inventoryItems)
+        .set({
+          reserved: sql`GREATEST(0, ${inventoryItems.reserved} - ${res.quantity})`,
+          updatedAt: new Date(),
+        })
+        .where(eq(inventoryItems.variantId, res.variantId));
+    }
+
+    return {
+      releasedCount: claimed.length,
+      expiredOrderIds: Array.from(expiredOrderIds),
+    };
+  });
 }

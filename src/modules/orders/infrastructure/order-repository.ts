@@ -156,55 +156,64 @@ export async function insertOrderWithGroups(
     crypto.randomInt(100000, 999999).toString(),
   );
 
-  const [createdOrder] = await db
-    .insert(orders)
-    .values({
-      id: orderId,
-      orderNumber,
-      idempotencyKey: input.idempotencyKey,
-      userId: input.userId,
-      customerEmail: input.customerEmail,
-      status: 'PENDING_PAYMENT',
-      locale: input.locale,
-      currencyCode: input.currencyCode,
-      fxRateMicrosSnapshot: input.fxRateMicrosSnapshot,
-      subtotalMinor: input.subtotalMinor,
-      discountMinor: input.discountMinor,
-      shippingMinor: input.shippingMinor,
-      taxMinor: input.taxMinor,
-      totalMinor: input.totalMinor,
-      couponCode: input.couponCode,
-      paymentProvider: input.paymentProvider,
-      shippingZoneCode: input.shippingZoneCode,
-      addressSnapshot: input.addressSnapshot,
-      notes: input.notes,
-    })
-    .returning();
+  const createdOrder = await db.transaction(async (tx) => {
+    const [insertedOrder] = await tx
+      .insert(orders)
+      .values({
+        id: orderId,
+        orderNumber,
+        idempotencyKey: input.idempotencyKey,
+        userId: input.userId,
+        customerEmail: input.customerEmail,
+        status: 'PENDING_PAYMENT',
+        locale: input.locale,
+        currencyCode: input.currencyCode,
+        fxRateMicrosSnapshot: input.fxRateMicrosSnapshot,
+        subtotalMinor: input.subtotalMinor,
+        discountMinor: input.discountMinor,
+        shippingMinor: input.shippingMinor,
+        taxMinor: input.taxMinor,
+        totalMinor: input.totalMinor,
+        couponCode: input.couponCode,
+        paymentProvider: input.paymentProvider,
+        shippingZoneCode: input.shippingZoneCode,
+        addressSnapshot: input.addressSnapshot,
+        notes: input.notes,
+      })
+      .returning();
 
-  for (const item of input.items) {
-    await db.insert(orderItems).values({
-      id: `oi_${crypto.randomUUID()}`,
-      orderId,
-      productId: item.productId,
-      variantId: item.variantId,
-      skuSnapshot: item.skuSnapshot,
-      titleSnapshot: item.titleSnapshot,
-      variantNameSnapshot: item.variantNameSnapshot,
-      productType: item.productType,
-      quantity: item.quantity,
-      unitPriceMinor: item.unitPriceMinor,
-      lineTotalMinor: item.lineTotalMinor,
-    });
-  }
+    if (input.items.length > 0) {
+      await tx.insert(orderItems).values(
+        input.items.map((item) => ({
+          id: `oi_${crypto.randomUUID()}`,
+          orderId,
+          productId: item.productId,
+          variantId: item.variantId,
+          skuSnapshot: item.skuSnapshot,
+          titleSnapshot: item.titleSnapshot,
+          variantNameSnapshot: item.variantNameSnapshot,
+          productType: item.productType,
+          quantity: item.quantity,
+          unitPriceMinor: item.unitPriceMinor,
+          lineTotalMinor: item.lineTotalMinor,
+        })),
+      );
+    }
 
-  for (const groupType of planFulfillmentGroups(input.items)) {
-    await db.insert(fulfillmentGroups).values({
-      id: `fg_${crypto.randomUUID()}`,
-      orderId,
-      type: groupType,
-      status: 'PENDING',
-    });
-  }
+    const groupTypes = planFulfillmentGroups(input.items);
+    if (groupTypes.length > 0) {
+      await tx.insert(fulfillmentGroups).values(
+        groupTypes.map((groupType) => ({
+          id: `fg_${crypto.randomUUID()}`,
+          orderId,
+          type: groupType,
+          status: 'PENDING' as const,
+        })),
+      );
+    }
+
+    return insertedOrder;
+  });
 
   if (!createdOrder) {
     throw new Error('Failed to create order row');

@@ -3,6 +3,7 @@ import {
   releaseReservationsForOrder,
   reserveItemsAtomically,
   sweepExpiredActiveReservations,
+  type SweepReservationsResult,
 } from '../infrastructure/inventory-repository';
 import { reserveItemSchema, type ReserveItemInput } from '../schemas';
 
@@ -28,6 +29,6 @@ export async function releaseOrderReservations(
   return releaseReservationsForOrder(orderId, reasonStatus);
 }
 
-export async function sweepExpiredReservations(): Promise<number> {
+export async function sweepExpiredReservations(): Promise<SweepReservationsResult> {
   return sweepExpiredActiveReservations();
 }

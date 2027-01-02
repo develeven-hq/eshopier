@@ -10,11 +10,13 @@ import { ConflictError } from '@/shared';
 describe('order state machine & fulfillment planning', () => {
   it('permits valid order transitions and rejects invalid ones', () => {
     expect(canTransitionOrder('PENDING_PAYMENT', 'PAID')).toBe(true);
+    expect(canTransitionOrder('PENDING_PAYMENT', 'EXPIRED')).toBe(true);
     expect(canTransitionOrder('PAID', 'PROCESSING')).toBe(true);
     expect(canTransitionOrder('SHIPPED', 'DELIVERED')).toBe(true);
     expect(canTransitionOrder('DELIVERED', 'COMPLETED')).toBe(true);
 
     expect(canTransitionOrder('PENDING_PAYMENT', 'DELIVERED')).toBe(false);
+    expect(canTransitionOrder('EXPIRED', 'PAID')).toBe(false);
     expect(canTransitionOrder('CANCELLED', 'PAID')).toBe(false);
     expect(() => assertOrderTransition('COMPLETED', 'PENDING_PAYMENT')).toThrow(
       ConflictError,
