@@ -10,6 +10,7 @@ export {
   canTransitionShipment,
   normalizeCourierStatus,
 } from './domain/shipment-state-machine';
+export { verifyCourierWebhookRequest } from './domain/webhook-auth';
 export type {
   PublicOrderTrackingView,
   ShipmentEventView,

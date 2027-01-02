@@ -30,7 +30,12 @@ export function SandboxPaymentPanel({
       const res = await fetch('/api/v1/payments/sandbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderNumber, provider, outcome }),
+        body: JSON.stringify({
+          orderNumber,
+          provider,
+          outcome,
+          ...(accessToken ? { token: accessToken } : {}),
+        }),
       });
       if (!res.ok) {
         const data = (await res.json()) as { message?: string };

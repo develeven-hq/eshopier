@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { ValidationError } from '@/shared';
 import {
+  parseFormUrlEncoded,
   verifyHmacSha256Signature,
+  verifyStripeWebhookSignature,
   type PaymentProviderId,
   type PaymentSessionRequest,
   type PaymentSessionResult,
@@ -42,8 +44,12 @@ function sandboxRedirect(
   };
 }
 
-function isSandboxAllowed(): boolean {
+export function isSandboxEnvEnabled(): boolean {
   return (process.env.ESHOP_SANDBOX_PAYMENTS_ENABLED ?? 'true') !== 'false';
+}
+
+function isSandboxAllowed(): boolean {
+  return isSandboxEnvEnabled();
 }
 
 function createHmacWebhookVerifier(
@@ -119,11 +125,53 @@ const stripeAdapter: PaymentGatewayAdapter = {
       mode: 'live',
     };
   },
-  verifyWebhook: createHmacWebhookVerifier(
-    'STRIPE',
-    'STRIPE_WEBHOOK_SECRET',
-    'x-eshopier-signature',
-  ),
+  async verifyWebhook(rawBody, headers) {
+    const stripeSig = headers.get('stripe-signature');
+    if (stripeSig) {
+      const secret = process.env.STRIPE_WEBHOOK_SECRET;
+      const valid = verifyStripeWebhookSignature(rawBody, stripeSig, secret);
+      const payload = parseJsonObject(rawBody);
+      const eventId =
+        typeof payload.id === 'string'
+          ? payload.id
+          : `STRIPE_${crypto.createHash('sha256').update(rawBody).digest('hex').slice(0, 16)}`;
+      const eventType = typeof payload.type === 'string' ? payload.type : '';
+      const dataObj =
+        payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+          ? (payload.data as Record<string, unknown>).object
+          : null;
+      const obj =
+        dataObj && typeof dataObj === 'object' && !Array.isArray(dataObj)
+          ? (dataObj as Record<string, unknown>)
+          : {};
+      const metadata =
+        obj.metadata && typeof obj.metadata === 'object' && !Array.isArray(obj.metadata)
+          ? (obj.metadata as Record<string, unknown>)
+          : {};
+      const orderNumber =
+        typeof metadata.orderNumber === 'string'
+          ? metadata.orderNumber
+          : typeof obj.client_reference_id === 'string'
+            ? obj.client_reference_id
+            : null;
+      const outcome =
+        eventType === 'checkout.session.completed' ||
+        eventType === 'payment_intent.succeeded'
+          ? 'PAID'
+          : eventType === 'checkout.session.expired' ||
+              eventType === 'payment_intent.payment_failed'
+            ? 'FAILED'
+            : 'IGNORED';
+
+      return { valid, eventId, orderNumber, outcome, payload };
+    }
+
+    return createHmacWebhookVerifier(
+      'STRIPE',
+      'STRIPE_WEBHOOK_SECRET',
+      'x-eshopier-signature',
+    )(rawBody, headers);
+  },
 };
 
 const sslCommerzAdapter: PaymentGatewayAdapter = {
@@ -171,11 +219,68 @@ const sslCommerzAdapter: PaymentGatewayAdapter = {
       mode: isLive ? 'live' : 'sandbox',
     };
   },
-  verifyWebhook: createHmacWebhookVerifier(
-    'SSLCOMMERZ',
-    'SSLCOMMERZ_STORE_PASSWORD',
-    'x-eshopier-signature',
-  ),
+  async verifyWebhook(rawBody, headers) {
+    const contentType = headers.get('content-type') ?? '';
+    if (contentType.includes('application/x-www-form-urlencoded')) {
+      const form = parseFormUrlEncoded(rawBody);
+      const orderNumber = form.tran_id ?? null;
+      const valId = form.val_id ?? '';
+      const rawStatus = (form.status ?? '').toUpperCase();
+      const eventId = valId
+        ? `sslc_${valId}`
+        : `SSLCOMMERZ_${crypto.createHash('sha256').update(rawBody).digest('hex').slice(0, 16)}`;
+
+      const storeId = process.env.SSLCOMMERZ_STORE_ID;
+      const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
+      const isLive = process.env.SSLCOMMERZ_IS_LIVE === 'true';
+
+      let valid = false;
+      let outcome: 'PAID' | 'FAILED' | 'IGNORED' =
+        rawStatus === 'VALID' || rawStatus === 'VALIDATED'
+          ? 'PAID'
+          : rawStatus === 'FAILED' || rawStatus === 'CANCELLED'
+            ? 'FAILED'
+            : 'IGNORED';
+
+      if (valId && storeId && storePassword) {
+        const validatorBase = isLive
+          ? 'https://securepay.sslcommerz.com/validator/api/validationserverAPI.php'
+          : 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php';
+        const url = new URL(validatorBase);
+        url.searchParams.set('val_id', valId);
+        url.searchParams.set('store_id', storeId);
+        url.searchParams.set('store_passwd', storePassword);
+        url.searchParams.set('format', 'json');
+        try {
+          const res = await fetch(url.toString(), { method: 'GET' });
+          if (res.ok) {
+            const check = (await res.json()) as { status?: string; tran_id?: string };
+            const checkStatus = (check.status ?? '').toUpperCase();
+            if (
+              (checkStatus === 'VALID' || checkStatus === 'VALIDATED') &&
+              check.tran_id === orderNumber
+            ) {
+              valid = true;
+              outcome = 'PAID';
+            } else if (checkStatus === 'FAILED' || checkStatus === 'CANCELLED') {
+              valid = check.tran_id === orderNumber;
+              outcome = 'FAILED';
+            }
+          }
+        } catch {
+          valid = false;
+        }
+      }
+
+      return { valid, eventId, orderNumber, outcome, payload: form };
+    }
+
+    return createHmacWebhookVerifier(
+      'SSLCOMMERZ',
+      'SSLCOMMERZ_STORE_PASSWORD',
+      'x-eshopier-signature',
+    )(rawBody, headers);
+  },
 };
 
 const bkashAdapter: PaymentGatewayAdapter = {
