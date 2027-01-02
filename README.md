@@ -18,8 +18,8 @@
 - [Domain Modules (12)](#domain-modules-12)
 - [Database Schema (32 Tables, 15 Enums)](#database-schema-32-tables-15-enums)
 - [Routes & API Reference](#routes--api-reference)
-  - [App Router Pages (16)](#app-router-pages-16)
-  - [REST API & Webhook Endpoints (20)](#rest-api--webhook-endpoints-20)
+  - [App Router Pages (20)](#app-router-pages-20)
+  - [REST API & Webhook Endpoints (28)](#rest-api--webhook-endpoints-28)
 - [Local Development](#local-development)
 - [Scripts](#scripts)
 - [Environment Variables](#environment-variables)
@@ -242,30 +242,34 @@ All schemas live under `src/db/schema/` and are re-exported from `src/db/schema/
 
 ## Routes & API Reference
 
-### App Router Pages (16)
+### App Router Pages (20)
 
 All page routes are served under `/[locale]` (`/` defaults to `en`; `/bn/...` serves Bengali).
 
 | Route | Access | Purpose |
 | --- | --- | --- |
-| `/[locale]` | Public | Storefront hero, 8-item featured studio grid, 3×2 department grid, shopping promises. |
-| `/[locale]/catalog` | Public | Filterable catalog by department, product type (`ALL`/`PHYSICAL`/`DIGITAL`), sort, and query. |
-| `/[locale]/products/[slug]` | Public | Product detail page, variant switcher, live stock/format info, specs, reviews, AI Q&A, recommendations. |
+| `/[locale]` | Public | Storefront hero, tag-cached featured studio grid, 3×2 department grid, shopping promises. |
+| `/[locale]/catalog` | Public | SQL-filtered & paginated catalog (`?page=`) by department, type, sort, and query. |
+| `/[locale]/products/[slug]` | Public | Product detail page, variant switcher, live stock/format info, specs, verified-buyer review submission, AI Q&A, recommendations. |
 | `/[locale]/search` | Public | Hybrid search with EN/BN natural-language filter extraction and badge breakdown. |
-| `/[locale]/checkout` | Public / Auth | Adaptive hybrid checkout with guest sign-in prompt and automatic cart merge. |
-| `/[locale]/checkout/sandbox/[orderNumber]` | Public (env-gated) | Interactive `SANDBOX_SHOWCASE` payment simulator (`PAID` / `FAILED`). |
-| `/[locale]/orders/[orderNumber]` | Order owner / link | Order breakdown, split fulfillment groups, digital license keys & downloads, tracking link. |
+| `/[locale]/checkout` | Public / Auth | Adaptive hybrid checkout with live shipping/discount/coupon quote preview and guest cart merge. |
+| `/[locale]/checkout/sandbox/[orderNumber]` | Owner / Token (env+DB gated) | Interactive `SANDBOX_SHOWCASE` payment simulator (`PAID` / `FAILED`). |
+| `/[locale]/orders/[orderNumber]` | Owner / Token | Order breakdown, split fulfillment groups, cancel/print-invoice controls, digital license keys & downloads, tracking link. |
 | `/[locale]/track` | Public | Public courier tracking lookup form. |
 | `/[locale]/track/[orderNumber]` | Public | Normalized shipment event timeline (`STEADFAST`, `PATHAO`, `REDX`, `GLOBAL_GENERIC`). |
-| `/[locale]/sign-in` | Public | Better Auth sign-in with `?next=` redirect and one-click demo fill buttons. |
+| `/[locale]/sign-in` | Public | Better Auth sign-in with `?next=` redirect, forgot-password link, and demo fill buttons. |
 | `/[locale]/sign-up` | Public | Better Auth registration preserving `?next=` redirect. |
-| `/[locale]/account` | Authenticated | Profile summary, order history, and digital library with instant downloads. |
+| `/[locale]/forgot-password` | Public | Resend-backed password reset request form (enumeration-safe). |
+| `/[locale]/reset-password` | Public (token) | Token-verified password update flow. |
+| `/[locale]/account` | Authenticated | Profile summary, auto-claimed guest orders & digital library with instant downloads. |
 | `/[locale]/admin` | `STAFF` / `ADMIN` | Catalog, order, revenue, user, and zero-result search KPI overview. |
-| `/[locale]/admin/orders` | `STAFF` / `ADMIN` | Order list, courier consignment dispatch, and shipment status progression. |
-| `/[locale]/admin/ai` | `STAFF` / `ADMIN` | Zero-result demand gaps, top search queries, and EN/BN product draft enrichment. |
+| `/[locale]/admin/products` | `STAFF` / `ADMIN` | Full product creation, inline price/stock/status/featured editing, archiving, and Blob uploads. |
+| `/[locale]/admin/coupons` | `STAFF` / `ADMIN` | Promo code creation, activation toggle, usage tracking, and deletion. |
+| `/[locale]/admin/orders` | `STAFF` / `ADMIN` | Order list, courier consignment dispatch, status progression, cancel & refund actions. |
+| `/[locale]/admin/ai` | `STAFF` / `ADMIN` | Zero-result demand gaps, top search queries, and EN/BN product draft enrichment with Save Draft to Catalog. |
 | `/[locale]/admin/settings` | `STAFF` / `ADMIN` (`ADMIN` write) | White-label brand metadata, tagline, support email, and sandbox payment toggle. |
 
-### REST API & Webhook Endpoints (20)
+### REST API & Webhook Endpoints (28)
 
 | Method(s) | Endpoint | Purpose |
 | --- | --- | --- |
@@ -277,15 +281,23 @@ All page routes are served under `/[locale]` (`/` defaults to `en`; `/bn/...` se
 | `POST` | `/api/v1/cart/coupon` | Apply or clear promo code on cart. |
 | `POST` | `/api/v1/checkout/quote` | Server-computed live quote returning subtotal, discount, shipping, and total. |
 | `POST` | `/api/v1/checkout` | Rate-limited, idempotent checkout orchestrator (returns signed guest order token). |
+| `POST` | `/api/v1/orders/[orderNumber]/cancel` | Owner/staff/token-gated order cancellation with reservation release, restock, and entitlement revocation. |
 | `POST` | `/api/v1/payments/sandbox` | Owner/token-gated simulated `PAID` / `FAILED` settlement when both DB and env flags enable sandbox mode. |
 | `POST` | `/api/v1/webhooks/payments/[provider]` | Verified payment webhook ingestion (Stripe `Stripe-Signature`, SSLCommerz form IPN validation, internal HMAC). |
 | `POST` | `/api/v1/webhooks/couriers/[carrier]` | Verified courier status webhook ingestion (`COURIER_WEBHOOK_SECRET` / HMAC / Bearer; fails closed in production). |
 | `GET`, `POST` | `/api/v1/cron/sweep-reservations` | `CRON_SECRET`-authenticated job releasing expired stock reservations and expiring abandoned orders. |
 | `GET` | `/api/v1/digital/download/[entitlementId]` | Authorized digital asset download (owner session, admin, or signed `?token=`). |
+| `POST` | `/api/v1/products/[slug]/reviews` | Rate-limited customer review submission with automatic `verifiedPurchase` detection. |
 | `GET` | `/api/v1/track/[orderNumber]` | Public JSON shipment tracking payload. |
 | `GET` | `/api/v1/search` | Hybrid search API returning products and extracted EN/BN filters. |
 | `POST` | `/api/v1/ai/concierge` | DB-grounded Shopping Concierge endpoint. |
 | `POST` | `/api/v1/ai/product-qa` | Spec-grounded Product Q&A endpoint. |
+| `GET`, `POST` | `/api/v1/admin/products` | List all products (incl. draft/archived) and create products with cache invalidation (`STAFF`/`ADMIN`). |
+| `PATCH`, `DELETE` | `/api/v1/admin/products/[productId]` | Update product status/price/stock or archive product with cache invalidation (`STAFF`/`ADMIN`). |
+| `POST` | `/api/v1/admin/uploads` | Upload validated catalog images/assets to Vercel Blob (`STAFF`/`ADMIN`). |
+| `GET`, `POST` | `/api/v1/admin/coupons` | List and create promo codes (`STAFF`/`ADMIN`). |
+| `PATCH`, `DELETE` | `/api/v1/admin/coupons/[couponId]` | Toggle/update or delete promo codes (`STAFF`/`ADMIN`). |
+| `POST` | `/api/v1/admin/orders/[orderNumber]/refund` | Issue full or partial refund with ledger entry and entitlement revocation (`STAFF`/`ADMIN`). |
 | `POST`, `PATCH` | `/api/v1/admin/shipments` | Dispatch courier consignment or advance shipment status (`STAFF`/`ADMIN`). |
 | `POST` | `/api/v1/admin/ai/enrich` | Generate localized EN/BN product draft copy (`STAFF`/`ADMIN`). |
 | `PATCH` | `/api/v1/admin/store-config` | Update white-label store settings (`ADMIN` only). |
@@ -377,8 +389,8 @@ See [`.env.example`](.env.example) for the complete template. Optional integrati
 | Rate Limit | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Uses in-memory limiter fallback when unset. |
 | Blob Storage | `BLOB_READ_WRITE_TOKEN`, `BLOB_STORE_ID` | Optional | Private digital asset streaming; falls back to showcase archive response locally. |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | Optional | Logs structured email events when unset. |
-| Payments | `STRIPE_*`, `SSLCOMMERZ_*`, `BKASH_*`, `NAGAD_*` | Optional | Live gateway credentials for production payment processing. |
-| Couriers | `STEADFAST_*`, `PATHAO_*`, `REDX_API_TOKEN` | Optional | Live carrier dispatch credentials for Bangladesh couriers. |
+| Payments | `STRIPE_*`, `SSLCOMMERZ_*`, `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`, `BKASH_IS_LIVE`, `NAGAD_*`, `NAGAD_IS_LIVE` | Optional | Live gateway credentials for production payment processing (sandbox fallback when unconfigured). |
+| Couriers | `STEADFAST_*`, `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`, `PATHAO_IS_LIVE`, `REDX_API_TOKEN`, `REDX_IS_LIVE` | Optional | Live carrier dispatch credentials for Bangladesh couriers (sandbox fallback when unconfigured). |
 
 > Never commit `.env.local` or secret values to version control.
 
@@ -407,7 +419,9 @@ Run the full quality gate before opening or merging a pull request:
 pnpm check && pnpm build
 ```
 
-Current Vitest unit test suites (`tests/unit/` — 13 files, 39 tests):
+Current Vitest test suites (`tests/` — **16 files, 51 tests**):
+
+**Unit tests (`tests/unit/` — 14 files, 43 tests):**
 
 - `ai-search.test.ts` — EN/BN natural-language filter parsing & RRF ranking
 - `cart-rules.test.ts` — Hybrid cart classification & guest/user quantity merge
@@ -416,12 +430,20 @@ Current Vitest unit test suites (`tests/unit/` — 13 files, 39 tests):
 - `i18n-parity.test.ts` — Strict 1:1 key parity between `messages/en.json` and `messages/bn.json`
 - `money.test.ts` — Integer minor-unit formatting & unified FX conversion
 - `order-access-token.test.ts` — Signed HMAC order access token generation & timing-safe verification
+- `payment-adapters.test.ts` — bKash/Nagad URLs, tokenized payload builder & sandbox fallback
 - `pricing-engine.test.ts` — Coupons, subtotals & shipping zone calculations
 - `rbac.test.ts` — `CUSTOMER` / `STAFF` / `ADMIN` access guards
-- `shipping-tracking.test.ts` — Carrier status normalization & shipment state machine
-- `state-machines.test.ts` — Order & fulfillment group transition guards
+- `shipping-tracking.test.ts` — Carrier status normalization, shipment state machine & adapter fallbacks
+- `state-machines.test.ts` — Order, expiry, refund & fulfillment group transition guards
 - `store-config.test.ts` — Default & override config resolution
 - `webhook-security.test.ts` — Stripe `Stripe-Signature`, replay-window, and courier webhook authentication
+
+**API integration tests (`tests/integration/` — 2 files, 8 tests):**
+
+- `api-security.test.ts` — `health`, `cron/sweep-reservations`, `webhooks/couriers`, `digital/download`, `payments/sandbox`, and `admin/products` route guards
+- `checkout-quote.test.ts` — `POST /api/v1/checkout/quote` unconfigured 503 + structured quote response
+
+Versioned Drizzle SQL baseline migration is checked in under `src/db/migrations/` (`0000_baseline_init.sql` covering all 32 tables).
 
 ---
 
