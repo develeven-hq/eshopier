@@ -126,3 +126,36 @@ export function parseFormUrlEncoded(raw: string): Record<string, string> {
   }
   return out;
 }
+
+export function getBkashBaseUrl(isLive: boolean): string {
+  return isLive
+    ? 'https://tokenized.pay.bka.sh/v1.2.0-beta'
+    : 'https://tokenized.sandbox.bka.sh/v1.2.0-beta';
+}
+
+export function getNagadBaseUrl(isLive: boolean): string {
+  return isLive
+    ? 'https://api.mynagad.com/api/dfs'
+    : 'http://sandbox.mynagad.com:10080/remote-payment-gateway-1.0/api/dfs';
+}
+
+export function buildBkashCreatePayload(req: PaymentSessionRequest): {
+  mode: '0011';
+  payerReference: string;
+  callbackURL: string;
+  amount: string;
+  currency: 'BDT';
+  intent: 'sale';
+  merchantInvoiceNumber: string;
+} {
+  const prefix = req.locale === 'bn' ? '/bn' : '';
+  return {
+    mode: '0011',
+    payerReference: req.customerEmail,
+    callbackURL: `${req.baseUrl}${prefix}/orders/${req.orderNumber}?payment=callback`,
+    amount: (req.amountMinor / 100).toFixed(2),
+    currency: 'BDT',
+    intent: 'sale',
+    merchantInvoiceNumber: req.orderNumber,
+  };
+}

@@ -9,6 +9,7 @@ import {
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
+import { OrderActions } from '@/design-system/storefront';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listOrderDigitalEntitlements } from '@/modules/digital-delivery';
@@ -103,19 +104,27 @@ export default async function OrderDetailPage({
             {order.orderNumber}
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Badge variant={order.status === 'CANCELLED' ? 'signal' : 'success'}>
             {formatBadgeLabel(order.status)}
           </Badge>
           {hasPhysical ? (
             <Link
               href={`/track/${order.orderNumber}`}
-              className={getButtonClassName('outline', 'sm')}
+              className={getButtonClassName('outline', 'sm', 'print:hidden')}
             >
               <Truck className="h-3.5 w-3.5" />
               {t('trackBtn')}
             </Link>
           ) : null}
+          <OrderActions
+            orderNumber={order.orderNumber}
+            accessToken={sp.token ?? null}
+            canCancel={
+              order.status === 'PENDING_PAYMENT' ||
+              order.status === 'COD_CONFIRMED'
+            }
+          />
         </div>
       </header>
 

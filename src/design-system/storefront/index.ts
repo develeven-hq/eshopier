@@ -10,8 +10,10 @@ export {
   type CurrencySwitcherProps,
 } from './currency-switcher';
 export { LocaleSwitcher } from './locale-switcher';
+export { OrderActions } from './order-actions';
 export { ProductAiQa } from './product-ai-qa';
 export { ProductCard, type ProductCardViewProps } from './product-card';
+export { ProductReviewForm } from './product-review-form';
 export {
   ProductVariantPanel,
   type ProductVariantPanelProps,

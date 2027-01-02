@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Badge, Button, Surface } from '@/design-system/primitives';
+import { Link } from '@/i18n/navigation';
 
 interface EnrichedDraft {
   en: {
@@ -25,7 +26,11 @@ interface EnrichedDraft {
   source: string;
 }
 
-export function AiEnrichmentPanel() {
+export function AiEnrichmentPanel({
+  categories = [],
+}: {
+  readonly categories?: readonly { readonly id: string; readonly name: string }[];
+}) {
   const t = useTranslations('admin');
   const [rawTitle, setRawTitle] = useState('');
   const [rawNotes, setRawNotes] = useState('');
@@ -33,11 +38,17 @@ export function AiEnrichmentPanel() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<EnrichedDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saveCategoryId, setSaveCategoryId] = useState(categories[0]?.id ?? '');
+  const [saveSku, setSaveSku] = useState('');
+  const [savePriceUsd, setSavePriceUsd] = useState('99.00');
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [savedSlug, setSavedSlug] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setSavedSlug(null);
     try {
       const res = await fetch('/api/v1/admin/ai/enrich', {
         method: 'POST',
@@ -52,6 +63,49 @@ export function AiEnrichmentPanel() {
       setDraft(data.draft);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSaveDraft() {
+    if (!draft || !saveCategoryId || !saveSku.trim()) return;
+    setSavingDraft(true);
+    setError(null);
+    try {
+      const slug = draft.en.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80);
+      const res = await fetch('/api/v1/admin/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: slug || `draft-${Date.now()}`,
+          categoryId: saveCategoryId,
+          type: productType,
+          status: 'DRAFT',
+          featured: false,
+          brand: 'eShopier Studio',
+          specs: draft.suggestedSpecs,
+          en: draft.en,
+          bn: draft.bn,
+          variant: {
+            sku: saveSku.trim().toUpperCase(),
+            name: 'Standard',
+            priceUsdMinor: Math.max(0, Math.round(Number(savePriceUsd) * 100)),
+            initialStock: 10,
+          },
+          imageUrl: '/products/k-75-keyboard.jpg',
+        }),
+      });
+      const data = (await res.json()) as { message?: string };
+      if (!res.ok) {
+        setError(data.message ?? 'Failed to save draft');
+        return;
+      }
+      setSavedSlug(slug || 'draft');
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -137,6 +191,52 @@ export function AiEnrichmentPanel() {
               </p>
             </Surface>
           </div>
+
+          {categories.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-hairline pt-4">
+              <select
+                value={saveCategoryId}
+                onChange={(e) => setSaveCategoryId(e.target.value)}
+                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-xs text-ink"
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={saveSku}
+                onChange={(e) => setSaveSku(e.target.value)}
+                placeholder="SKU (e.g. A09-BLK)"
+                className="h-9 w-40 rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs uppercase text-ink"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={savePriceUsd}
+                onChange={(e) => setSavePriceUsd(e.target.value)}
+                className="h-9 w-24 rounded-lg border border-hairline bg-canvas px-2 font-mono text-xs text-ink"
+              />
+              <Button
+                size="sm"
+                disabled={savingDraft || !saveSku.trim()}
+                onClick={() => void handleSaveDraft()}
+              >
+                {savingDraft ? t('savingProduct') : t('saveDraftBtn')}
+              </Button>
+              {savedSlug ? (
+                <Link
+                  href="/admin/products"
+                  className="text-xs font-medium text-success underline underline-offset-4"
+                >
+                  {t('draftSavedLink')}
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </Surface>

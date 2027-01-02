@@ -1,11 +1,32 @@
 import { convertMinorCurrency, type CurrencyCode, type Money } from '@/shared';
 
 export type ProductType = 'PHYSICAL' | 'DIGITAL';
+export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type StockStatus =
   | 'IN_STOCK'
   | 'LOW_STOCK'
   | 'OUT_OF_STOCK'
   | 'INSTANT_DIGITAL';
+
+export interface AdminProductRow {
+  readonly id: string;
+  readonly slug: string;
+  readonly type: ProductType;
+  readonly status: ProductStatus;
+  readonly featured: boolean;
+  readonly brand: string;
+  readonly badgeLabel: string | null;
+  readonly categoryId: string;
+  readonly categoryName: string;
+  readonly titleEn: string;
+  readonly titleBn: string;
+  readonly defaultVariantId: string;
+  readonly defaultSku: string;
+  readonly priceUsdMinor: number;
+  readonly onHand: number;
+  readonly reserved: number;
+  readonly createdAt: string;
+}
 
 export interface VariantPriceEntry {
   readonly currencyCode: CurrencyCode;
@@ -108,6 +129,14 @@ export interface AdminCatalogStats {
   readonly totalVariants: number;
   readonly lowStockVariants: number;
   readonly totalCategories: number;
+}
+
+export interface PaginatedCatalogResult {
+  readonly items: readonly CatalogProductCard[];
+  readonly totalItems: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly totalPages: number;
 }
 
 export function resolveVariantPrice(

@@ -71,9 +71,17 @@ export function SignInForm({ nextPath }: { readonly nextPath?: string | undefine
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block font-mono text-[11px] uppercase tracking-wider text-ink-muted">
-              {t('passwordLabel')}
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="password" className="block font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                {t('passwordLabel')}
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-ink-secondary hover:text-ink hover:underline underline-offset-4"
+              >
+                {t('forgotPasswordLink')}
+              </Link>
+            </div>
             <input
               id="password"
               name="password"
