@@ -1,7 +1,7 @@
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Badge, Surface } from '@/design-system/primitives';
+import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { TrackingLookupForm } from '@/design-system/storefront';
 import { routing } from '@/i18n/routing';
 import { getPublicOrderTracking } from '@/modules/shipping';
@@ -49,7 +49,7 @@ export default async function TrackOrderPage({
                 {tracking.orderNumber}
               </p>
             </div>
-            <Badge variant="accent">{tracking.orderStatus}</Badge>
+            <Badge variant="accent">{formatBadgeLabel(tracking.orderStatus)}</Badge>
           </Surface>
 
           {tracking.hasDigital ? (
@@ -84,7 +84,7 @@ export default async function TrackOrderPage({
                   </div>
                   <div className="flex items-start sm:justify-end">
                     <Badge variant={shipment.status === 'DELIVERED' ? 'success' : 'signal'}>
-                      {shipment.status}
+                      {formatBadgeLabel(shipment.status)}
                     </Badge>
                   </div>
                 </div>

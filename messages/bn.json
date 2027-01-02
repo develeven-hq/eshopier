@@ -14,8 +14,7 @@
     "admin": "অ্যাডমিন",
     "cart": "কার্ট",
     "currencyLabel": "কারেন্সি",
-    "switchLocale": "ভাষা পরিবর্তন করুন",
-    "toggleTheme": "থিম পরিবর্তন করুন"
+    "switchLocale": "ভাষা পরিবর্তন করুন"
   },
   "home": {
     "eyebrow": "স্টুডিও কালেকশন · ২০২৬",
@@ -135,6 +134,16 @@
     "codBlocked": "শুধু ডিজিটাল অর্ডারে COD প্রযোজ্য নয়।",
     "summaryTitle": "অর্ডার সারসংক্ষেপ",
     "subtotal": "সাবটোটাল",
+    "discount": "ছাড়",
+    "shipping": "শিপিং",
+    "shippingFree": "ফ্রি",
+    "total": "মোট",
+    "couponPlaceholder": "কুপন কোড (যেমন DEV10)",
+    "applyCoupon": "প্রয়োগ",
+    "couponApplied": "কুপন যুক্ত হয়েছে: {code}",
+    "couponRemove": "বাদ দিন",
+    "couponInvalid": "কুপনটি প্রযোজ্য নয়।",
+    "estimatedDays": "{min}–{max} দিন",
     "placeOrder": "অর্ডার কনফার্ম করুন",
     "placingOrder": "প্রসেসিং হচ্ছে…",
     "errorGeneric": "চেকআউট সম্পন্ন করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।"
@@ -166,7 +175,10 @@
     "downloadBtn": "ডাউনলোড",
     "trackBtn": "কুরিয়ার ট্র্যাক করুন",
     "notFoundTitle": "অর্ডার পাওয়া যায়নি",
-    "notFoundDesc": "অর্ডার নম্বরটি সঠিক কিনা যাচাই করে আবার চেষ্টা করুন।"
+    "notFoundDesc": "অর্ডার নম্বরটি সঠিক কিনা যাচাই করে আবার চেষ্টা করুন।",
+    "accessDeniedTitle": "অ্যাক্সেস সীমিত",
+    "accessDeniedDesc": "এই অর্ডারটি যে অ্যাকাউন্ট থেকে করা হয়েছে সেটি দিয়ে সাইন ইন করুন অথবা অর্ডার কনফার্মেশনের নিরাপদ লিংকটি ব্যবহার করুন।",
+    "signInToView": "অর্ডার দেখতে সাইন ইন করুন"
   },
   "track": {
     "title": "শিপমেন্ট ট্র্যাক করুন",

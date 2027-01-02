@@ -10,7 +10,7 @@ import {
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
-import { LocaleSwitcher, ThemeToggle } from '@/design-system/storefront';
+import { LocaleSwitcher } from '@/design-system/storefront';
 import { Link, redirect } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { canAccessAdmin, getSessionFromHeaders } from '@/modules/identity';
@@ -90,7 +90,6 @@ export default async function AdminLayout({
               {sessionUser.email}
             </span>
             <LocaleSwitcher />
-            <ThemeToggle />
             <SignOutButton />
           </div>
         </div>

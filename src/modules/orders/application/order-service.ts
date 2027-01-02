@@ -4,6 +4,7 @@ import type {
 } from '../domain/order-state-machine';
 import {
   applyOrderTransition,
+  attachGuestOrdersToUser,
   insertOrderWithGroups,
   queryAdminOrderKpis,
   queryAdminOrders,
@@ -59,6 +60,13 @@ export async function updateFulfillmentGroupStatus(
   status: FulfillmentStatus,
 ): Promise<void> {
   return setFulfillmentGroupStatus(groupId, status);
+}
+
+export async function claimGuestOrdersForUser(
+  userId: string,
+  email: string,
+): Promise<number> {
+  return attachGuestOrdersToUser(userId, email);
 }
 
 export async function getAdminOrderKpis(): Promise<AdminOrderKpis> {

@@ -3,6 +3,7 @@ import { NotFoundError } from '@/shared';
 import { normalizeCourierStatus } from '../domain/shipment-state-machine';
 import { getCourierAdapter } from '../infrastructure/adapters/courier-adapters';
 import {
+  findOrderIdByFulfillmentGroupId,
   findShipmentByTrackingCode,
   insertShipment,
   queryPublicOrderTracking,
@@ -61,6 +62,29 @@ export async function dispatchOrderShipment(input: {
   return shipment;
 }
 
+async function syncOrderOnShipmentDelivered(
+  fulfillmentGroupId: string,
+): Promise<void> {
+  const orderId = await findOrderIdByFulfillmentGroupId(fulfillmentGroupId);
+  if (!orderId) return;
+
+  const order = await getOrderById(orderId);
+  if (!order) return;
+
+  let currentStatus = order.status;
+  if (currentStatus === 'SHIPPED' || currentStatus === 'PARTIALLY_SHIPPED') {
+    const delivered = await transitionOrderStatus(order.id, 'DELIVERED');
+    currentStatus = delivered.status;
+  }
+
+  const allGroupsDone = order.fulfillmentGroups.every(
+    (g) => g.status === 'FULFILLED' || g.status === 'DELIVERED',
+  );
+  if (currentStatus === 'DELIVERED' && allGroupsDone) {
+    await transitionOrderStatus(order.id, 'COMPLETED');
+  }
+}
+
 export async function advanceShipmentTracking(input: {
   readonly shipmentId: string;
   readonly nextStatus: Parameters<typeof transitionShipmentStatus>[0]['nextStatus'];
@@ -68,12 +92,16 @@ export async function advanceShipmentTracking(input: {
   readonly description: string;
 }): Promise<ShipmentView> {
   const parsed = advanceShipmentSchema.parse(input);
-  return transitionShipmentStatus({
+  const updated = await transitionShipmentStatus({
     shipmentId: parsed.shipmentId,
     nextStatus: parsed.nextStatus,
     location: parsed.location,
     description: parsed.description,
   });
+  if (updated.status === 'DELIVERED') {
+    await syncOrderOnShipmentDelivered(updated.fulfillmentGroupId);
+  }
+  return updated;
 }
 
 export async function ingestCourierWebhook(
@@ -86,13 +114,17 @@ export async function ingestCourierWebhook(
     throw new NotFoundError(`Tracking code ${parsed.trackingCode} not found`);
   }
   const normalized = normalizeCourierStatus(carrier, parsed.status);
-  return transitionShipmentStatus({
+  const updated = await transitionShipmentStatus({
     shipmentId: existing.id,
     nextStatus: normalized,
     location: parsed.location,
     description: parsed.description ?? `Carrier update (${carrier}): ${parsed.status}`,
     rawPayload,
   });
+  if (updated.status === 'DELIVERED') {
+    await syncOrderOnShipmentDelivered(updated.fulfillmentGroupId);
+  }
+  return updated;
 }
 
 export async function getPublicOrderTracking(

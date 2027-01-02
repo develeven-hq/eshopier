@@ -1,9 +1,10 @@
 import { ArrowLeft, CheckCircle2, Star } from 'lucide-react';
+import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Badge, Surface } from '@/design-system/primitives';
+import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import {
   ProductAiQa,
   ProductCard,
@@ -74,6 +75,7 @@ export default async function ProductDetailPage({
   }
 
   const primaryMedia = product.media[0];
+  const primaryMediaUrl = primaryMedia?.url ?? '/products/k-75-keyboard.jpg';
   const specEntries = Object.entries(product.specs);
 
   return (
@@ -89,12 +91,17 @@ export default async function ProductDetailPage({
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Surface tone="subtle" className="overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={primaryMedia?.url ?? '/products/k-75-keyboard.jpg'}
-              alt={primaryMedia?.alt ?? product.title}
-              className="aspect-[4/3] w-full object-cover"
-            />
+            <div className="relative aspect-[4/3] w-full">
+              <Image
+                src={primaryMediaUrl}
+                alt={primaryMedia?.alt ?? product.title}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                unoptimized={primaryMediaUrl.endsWith('.svg')}
+                className="object-cover"
+              />
+            </div>
           </Surface>
         </div>
 
@@ -108,7 +115,9 @@ export default async function ProductDetailPage({
               </Badge>
               <Badge variant="neutral">{product.categoryName}</Badge>
               {product.badgeLabel ? (
-                <Badge variant="signal">{product.badgeLabel}</Badge>
+                <Badge variant="neutral">
+                  {formatBadgeLabel(product.badgeLabel)}
+                </Badge>
               ) : null}
             </div>
 

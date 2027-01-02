@@ -1,9 +1,21 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { storeSettings } from '@/db/schema';
 import type { CurrencyCode } from '@/shared';
 import type { StoreConfig } from '../domain/store-config';
 import { loadDefaultStoreConfig } from './default-store-config';
+
+export async function pingDatabase(): Promise<'connected' | 'unconfigured' | 'error'> {
+  if (!process.env.DATABASE_URL) {
+    return 'unconfigured';
+  }
+  try {
+    await getDb().execute(sql`SELECT 1`);
+    return 'connected';
+  } catch {
+    return 'error';
+  }
+}
 
 export async function readStoreConfigFromDb(): Promise<StoreConfig> {
   const defaults = loadDefaultStoreConfig();

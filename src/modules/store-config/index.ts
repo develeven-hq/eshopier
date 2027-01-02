@@ -1,4 +1,5 @@
 export {
+  checkDatabaseHealth,
   getLiveStoreConfig,
   getStoreConfig,
   storeConfigPatchSchema,

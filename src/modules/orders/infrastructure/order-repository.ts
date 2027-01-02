@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   fulfillmentGroups,
@@ -100,13 +100,11 @@ export interface AdminOrderKpis {
   readonly revenueUsdCentsApprox: number;
 }
 
-async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<OrderRecord> {
-  const db = getDb();
-  const [itemRows, groupRows] = await Promise.all([
-    db.select().from(orderItems).where(eq(orderItems.orderId, orderRow.id)),
-    db.select().from(fulfillmentGroups).where(eq(fulfillmentGroups.orderId, orderRow.id)),
-  ]);
-
+function mapOrderRecord(
+  orderRow: typeof orders.$inferSelect,
+  itemRows: readonly (typeof orderItems.$inferSelect)[],
+  groupRows: readonly (typeof fulfillmentGroups.$inferSelect)[],
+): OrderRecord {
   return {
     id: orderRow.id,
     orderNumber: orderRow.orderNumber,
@@ -146,6 +144,54 @@ async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<Order
   };
 }
 
+async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<OrderRecord> {
+  const [hydrated] = await hydrateOrders([orderRow]);
+  if (!hydrated) {
+    throw new Error('Failed to hydrate order row');
+  }
+  return hydrated;
+}
+
+async function hydrateOrders(
+  orderRows: readonly (typeof orders.$inferSelect)[],
+): Promise<OrderRecord[]> {
+  if (orderRows.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+  const orderIds = orderRows.map((row) => row.id);
+  const [itemRows, groupRows] = await Promise.all([
+    db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)),
+    db
+      .select()
+      .from(fulfillmentGroups)
+      .where(inArray(fulfillmentGroups.orderId, orderIds)),
+  ]);
+
+  const itemsByOrder = new Map<string, (typeof orderItems.$inferSelect)[]>();
+  for (const item of itemRows) {
+    const list = itemsByOrder.get(item.orderId) ?? [];
+    list.push(item);
+    itemsByOrder.set(item.orderId, list);
+  }
+
+  const groupsByOrder = new Map<string, (typeof fulfillmentGroups.$inferSelect)[]>();
+  for (const group of groupRows) {
+    const list = groupsByOrder.get(group.orderId) ?? [];
+    list.push(group);
+    groupsByOrder.set(group.orderId, list);
+  }
+
+  return orderRows.map((row) =>
+    mapOrderRecord(
+      row,
+      itemsByOrder.get(row.id) ?? [],
+      groupsByOrder.get(row.id) ?? [],
+    ),
+  );
+}
+
 export async function insertOrderWithGroups(
   input: CreateOrderInput,
 ): Promise<OrderRecord> {
@@ -156,55 +202,64 @@ export async function insertOrderWithGroups(
     crypto.randomInt(100000, 999999).toString(),
   );
 
-  const [createdOrder] = await db
-    .insert(orders)
-    .values({
-      id: orderId,
-      orderNumber,
-      idempotencyKey: input.idempotencyKey,
-      userId: input.userId,
-      customerEmail: input.customerEmail,
-      status: 'PENDING_PAYMENT',
-      locale: input.locale,
-      currencyCode: input.currencyCode,
-      fxRateMicrosSnapshot: input.fxRateMicrosSnapshot,
-      subtotalMinor: input.subtotalMinor,
-      discountMinor: input.discountMinor,
-      shippingMinor: input.shippingMinor,
-      taxMinor: input.taxMinor,
-      totalMinor: input.totalMinor,
-      couponCode: input.couponCode,
-      paymentProvider: input.paymentProvider,
-      shippingZoneCode: input.shippingZoneCode,
-      addressSnapshot: input.addressSnapshot,
-      notes: input.notes,
-    })
-    .returning();
+  const createdOrder = await db.transaction(async (tx) => {
+    const [insertedOrder] = await tx
+      .insert(orders)
+      .values({
+        id: orderId,
+        orderNumber,
+        idempotencyKey: input.idempotencyKey,
+        userId: input.userId,
+        customerEmail: input.customerEmail,
+        status: 'PENDING_PAYMENT',
+        locale: input.locale,
+        currencyCode: input.currencyCode,
+        fxRateMicrosSnapshot: input.fxRateMicrosSnapshot,
+        subtotalMinor: input.subtotalMinor,
+        discountMinor: input.discountMinor,
+        shippingMinor: input.shippingMinor,
+        taxMinor: input.taxMinor,
+        totalMinor: input.totalMinor,
+        couponCode: input.couponCode,
+        paymentProvider: input.paymentProvider,
+        shippingZoneCode: input.shippingZoneCode,
+        addressSnapshot: input.addressSnapshot,
+        notes: input.notes,
+      })
+      .returning();
 
-  for (const item of input.items) {
-    await db.insert(orderItems).values({
-      id: `oi_${crypto.randomUUID()}`,
-      orderId,
-      productId: item.productId,
-      variantId: item.variantId,
-      skuSnapshot: item.skuSnapshot,
-      titleSnapshot: item.titleSnapshot,
-      variantNameSnapshot: item.variantNameSnapshot,
-      productType: item.productType,
-      quantity: item.quantity,
-      unitPriceMinor: item.unitPriceMinor,
-      lineTotalMinor: item.lineTotalMinor,
-    });
-  }
+    if (input.items.length > 0) {
+      await tx.insert(orderItems).values(
+        input.items.map((item) => ({
+          id: `oi_${crypto.randomUUID()}`,
+          orderId,
+          productId: item.productId,
+          variantId: item.variantId,
+          skuSnapshot: item.skuSnapshot,
+          titleSnapshot: item.titleSnapshot,
+          variantNameSnapshot: item.variantNameSnapshot,
+          productType: item.productType,
+          quantity: item.quantity,
+          unitPriceMinor: item.unitPriceMinor,
+          lineTotalMinor: item.lineTotalMinor,
+        })),
+      );
+    }
 
-  for (const groupType of planFulfillmentGroups(input.items)) {
-    await db.insert(fulfillmentGroups).values({
-      id: `fg_${crypto.randomUUID()}`,
-      orderId,
-      type: groupType,
-      status: 'PENDING',
-    });
-  }
+    const groupTypes = planFulfillmentGroups(input.items);
+    if (groupTypes.length > 0) {
+      await tx.insert(fulfillmentGroups).values(
+        groupTypes.map((groupType) => ({
+          id: `fg_${crypto.randomUUID()}`,
+          orderId,
+          type: groupType,
+          status: 'PENDING' as const,
+        })),
+      );
+    }
+
+    return insertedOrder;
+  });
 
   if (!createdOrder) {
     throw new Error('Failed to create order row');
@@ -253,7 +308,7 @@ export async function queryOrdersByUser(userId: string): Promise<OrderRecord[]> 
     .from(orders)
     .where(eq(orders.userId, userId))
     .orderBy(desc(orders.createdAt));
-  return Promise.all(rows.map(hydrateOrder));
+  return hydrateOrders(rows);
 }
 
 export async function queryAdminOrders(limit = 50): Promise<OrderRecord[]> {
@@ -263,7 +318,7 @@ export async function queryAdminOrders(limit = 50): Promise<OrderRecord[]> {
     .from(orders)
     .orderBy(desc(orders.createdAt))
     .limit(limit);
-  return Promise.all(rows.map(hydrateOrder));
+  return hydrateOrders(rows);
 }
 
 export async function applyOrderTransition(
@@ -302,6 +357,25 @@ export async function setFulfillmentGroupStatus(
     .update(fulfillmentGroups)
     .set({ status, updatedAt: new Date() })
     .where(eq(fulfillmentGroups.id, groupId));
+}
+
+export async function attachGuestOrdersToUser(
+  userId: string,
+  email: string,
+): Promise<number> {
+  const db = getDb();
+  const normalized = email.trim().toLowerCase();
+  const updated = await db
+    .update(orders)
+    .set({ userId, updatedAt: new Date() })
+    .where(
+      and(
+        isNull(orders.userId),
+        sql`lower(${orders.customerEmail}) = ${normalized}`,
+      ),
+    )
+    .returning({ id: orders.id });
+  return updated.length;
 }
 
 export async function queryAdminOrderKpis(): Promise<AdminOrderKpis> {

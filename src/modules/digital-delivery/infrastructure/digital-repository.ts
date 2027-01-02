@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import { get as getBlob } from '@vercel/blob';
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   digitalAssets,
   digitalDownloadLogs,
   digitalEntitlements,
   orderItems,
+  orders,
 } from '@/db/schema';
 import { generateLicenseKey } from '../domain/entitlement-rules';
 import type { EntitlementStatus } from '../schemas';
@@ -136,12 +137,35 @@ export async function findEntitlementForDownload(entitlementId: string) {
     .select({
       ent: digitalEntitlements,
       asset: digitalAssets,
+      orderNumber: orders.orderNumber,
+      orderCustomerEmail: orders.customerEmail,
     })
     .from(digitalEntitlements)
     .innerJoin(digitalAssets, eq(digitalEntitlements.assetId, digitalAssets.id))
+    .innerJoin(orderItems, eq(digitalEntitlements.orderItemId, orderItems.id))
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
     .where(eq(digitalEntitlements.id, entitlementId))
     .limit(1);
   return row ?? null;
+}
+
+export async function attachGuestEntitlementsToUser(
+  userId: string,
+  email: string,
+): Promise<number> {
+  const db = getDb();
+  const normalized = email.trim().toLowerCase();
+  const updated = await db
+    .update(digitalEntitlements)
+    .set({ userId, updatedAt: new Date() })
+    .where(
+      and(
+        isNull(digitalEntitlements.userId),
+        sql`lower(${digitalEntitlements.customerEmail}) = ${normalized}`,
+      ),
+    )
+    .returning({ id: digitalEntitlements.id });
+  return updated.length;
 }
 
 export async function recordDownloadAndReadContent(input: {

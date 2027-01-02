@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   fulfillmentGroups,
@@ -108,6 +108,18 @@ export async function insertShipment(input: {
   return hydrateShipment(created);
 }
 
+export async function findOrderIdByFulfillmentGroupId(
+  groupId: string,
+): Promise<string | null> {
+  const db = getDb();
+  const [group] = await db
+    .select({ orderId: fulfillmentGroups.orderId })
+    .from(fulfillmentGroups)
+    .where(eq(fulfillmentGroups.id, groupId))
+    .limit(1);
+  return group?.orderId ?? null;
+}
+
 export async function transitionShipmentStatus(input: {
   readonly shipmentId: string;
   readonly nextStatus: ShipmentStatus;
@@ -116,39 +128,44 @@ export async function transitionShipmentStatus(input: {
   readonly rawPayload?: Record<string, unknown>;
 }): Promise<ShipmentView> {
   const db = getDb();
-  const [existing] = await db
-    .select()
-    .from(shipments)
-    .where(eq(shipments.id, input.shipmentId))
-    .limit(1);
 
-  if (!existing) {
-    throw new NotFoundError(`Shipment ${input.shipmentId} not found`);
-  }
+  const updated = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(shipments)
+      .where(eq(shipments.id, input.shipmentId))
+      .limit(1);
 
-  assertShipmentTransition(existing.status, input.nextStatus);
+    if (!existing) {
+      throw new NotFoundError(`Shipment ${input.shipmentId} not found`);
+    }
 
-  const [updated] = await db
-    .update(shipments)
-    .set({ status: input.nextStatus, updatedAt: new Date() })
-    .where(eq(shipments.id, input.shipmentId))
-    .returning();
+    assertShipmentTransition(existing.status, input.nextStatus);
 
-  await db.insert(shipmentEvents).values({
-    id: `sev_${crypto.randomUUID()}`,
-    shipmentId: input.shipmentId,
-    status: input.nextStatus,
-    location: input.location ?? null,
-    description: input.description,
-    rawPayload: input.rawPayload ?? {},
+    const [updatedRow] = await tx
+      .update(shipments)
+      .set({ status: input.nextStatus, updatedAt: new Date() })
+      .where(eq(shipments.id, input.shipmentId))
+      .returning();
+
+    await tx.insert(shipmentEvents).values({
+      id: `sev_${crypto.randomUUID()}`,
+      shipmentId: input.shipmentId,
+      status: input.nextStatus,
+      location: input.location ?? null,
+      description: input.description,
+      rawPayload: input.rawPayload ?? {},
+    });
+
+    if (input.nextStatus === 'DELIVERED') {
+      await tx
+        .update(fulfillmentGroups)
+        .set({ status: 'DELIVERED', updatedAt: new Date() })
+        .where(eq(fulfillmentGroups.id, existing.fulfillmentGroupId));
+    }
+
+    return updatedRow;
   });
-
-  if (input.nextStatus === 'DELIVERED') {
-    await db
-      .update(fulfillmentGroups)
-      .set({ status: 'DELIVERED', updatedAt: new Date() })
-      .where(eq(fulfillmentGroups.id, existing.fulfillmentGroupId));
-  }
 
   if (!updated) throw new NotFoundError('Shipment not found');
   return hydrateShipment(updated);
@@ -171,22 +188,56 @@ export async function queryShipmentsByOrderId(
 ): Promise<ShipmentView[]> {
   const db = getDb();
   const groups = await db
-    .select()
+    .select({ id: fulfillmentGroups.id })
     .from(fulfillmentGroups)
     .where(eq(fulfillmentGroups.orderId, orderId));
 
-  const results: ShipmentView[] = [];
-  for (const group of groups) {
-    const rows = await db
-      .select()
-      .from(shipments)
-      .where(eq(shipments.fulfillmentGroupId, group.id))
-      .orderBy(desc(shipments.createdAt));
-    for (const row of rows) {
-      results.push(await hydrateShipment(row));
-    }
+  if (groups.length === 0) {
+    return [];
   }
-  return results;
+
+  const groupIds = groups.map((g) => g.id);
+  const shipmentRows = await db
+    .select()
+    .from(shipments)
+    .where(inArray(shipments.fulfillmentGroupId, groupIds))
+    .orderBy(desc(shipments.createdAt));
+
+  if (shipmentRows.length === 0) {
+    return [];
+  }
+
+  const shipmentIds = shipmentRows.map((s) => s.id);
+  const eventRows = await db
+    .select()
+    .from(shipmentEvents)
+    .where(inArray(shipmentEvents.shipmentId, shipmentIds))
+    .orderBy(asc(shipmentEvents.occurredAt));
+
+  const eventsByShipment = new Map<string, ShipmentEventView[]>();
+  for (const ev of eventRows) {
+    const list = eventsByShipment.get(ev.shipmentId) ?? [];
+    list.push({
+      id: ev.id,
+      status: ev.status,
+      location: ev.location,
+      description: ev.description,
+      occurredAt: ev.occurredAt.toISOString(),
+    });
+    eventsByShipment.set(ev.shipmentId, list);
+  }
+
+  return shipmentRows.map((row) => ({
+    id: row.id,
+    fulfillmentGroupId: row.fulfillmentGroupId,
+    carrier: row.carrier,
+    trackingCode: row.trackingCode,
+    consignmentId: row.consignmentId,
+    status: row.status,
+    estimatedDeliveryAt: row.estimatedDeliveryAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    events: eventsByShipment.get(row.id) ?? [],
+  }));
 }
 
 export async function queryPublicOrderTracking(

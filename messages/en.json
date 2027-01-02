@@ -14,8 +14,7 @@
     "admin": "Admin",
     "cart": "Cart",
     "currencyLabel": "Currency",
-    "switchLocale": "Switch language",
-    "toggleTheme": "Toggle theme"
+    "switchLocale": "Switch language"
   },
   "home": {
     "eyebrow": "Studio Collection · 2026",
@@ -135,6 +134,16 @@
     "codBlocked": "Unavailable for digital-only orders.",
     "summaryTitle": "Order Summary",
     "subtotal": "Subtotal",
+    "discount": "Discount",
+    "shipping": "Shipping",
+    "shippingFree": "Free",
+    "total": "Total",
+    "couponPlaceholder": "Promo code (e.g. DEV10)",
+    "applyCoupon": "Apply",
+    "couponApplied": "Code applied: {code}",
+    "couponRemove": "Remove",
+    "couponInvalid": "Coupon could not be applied.",
+    "estimatedDays": "{min}–{max} days",
     "placeOrder": "Place Order",
     "placingOrder": "Processing…",
     "errorGeneric": "Checkout failed. Please review your details and try again."
@@ -166,7 +175,10 @@
     "downloadBtn": "Download",
     "trackBtn": "Track Physical Shipment",
     "notFoundTitle": "Order not found",
-    "notFoundDesc": "Please double-check your order number and try again."
+    "notFoundDesc": "Please double-check your order number and try again.",
+    "accessDeniedTitle": "Access restricted",
+    "accessDeniedDesc": "Sign in with the account that placed this order or open the secure link from your order confirmation.",
+    "signInToView": "Sign in to view order"
   },
   "track": {
     "title": "Track Shipment",

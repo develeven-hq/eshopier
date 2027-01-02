@@ -17,7 +17,14 @@ export {
 } from './errors';
 export { logger } from './logger';
 export {
+  createOrderAccessToken,
+  ORDER_TOKEN_COOKIE_NAME,
+  verifyOrderAccessToken,
+} from './order-token';
+export {
   assertSafeMinorUnits,
+  convertMinorCurrency,
+  DEFAULT_FX_RATE_MICROS,
   formatMoney,
   fromMinorUnits,
   SUPPORTED_CURRENCIES,

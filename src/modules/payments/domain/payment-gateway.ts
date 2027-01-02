@@ -64,3 +64,65 @@ export function verifyHmacSha256Signature(
   }
   return crypto.timingSafeEqual(actualBuf, expectedBuf);
 }
+
+export function verifyStripeWebhookSignature(
+  rawBody: string,
+  stripeSignatureHeader: string | null,
+  secret: string | undefined,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+  toleranceSeconds = 300,
+): boolean {
+  if (!secret || !stripeSignatureHeader) {
+    return false;
+  }
+
+  let timestamp: number | null = null;
+  const v1Signatures: string[] = [];
+
+  for (const part of stripeSignatureHeader.split(',')) {
+    const [rawKey, ...rest] = part.split('=');
+    const key = rawKey?.trim();
+    const value = rest.join('=').trim();
+    if (!key || !value) continue;
+    if (key === 't') {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) {
+        timestamp = parsed;
+      }
+    } else if (key === 'v1') {
+      v1Signatures.push(value);
+    }
+  }
+
+  if (timestamp === null || v1Signatures.length === 0) {
+    return false;
+  }
+
+  if (Math.abs(nowSeconds - timestamp) > toleranceSeconds) {
+    return false;
+  }
+
+  const signedPayload = `${timestamp}.${rawBody}`;
+  const expectedHex = crypto
+    .createHmac('sha256', secret)
+    .update(signedPayload, 'utf8')
+    .digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+
+  return v1Signatures.some((sig) => {
+    const actualBuf = Buffer.from(sig, 'utf8');
+    return (
+      actualBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(actualBuf, expectedBuf)
+    );
+  });
+}
+
+export function parseFormUrlEncoded(raw: string): Record<string, string> {
+  const params = new URLSearchParams(raw);
+  const out: Record<string, string> = {};
+  for (const [key, value] of params.entries()) {
+    out[key] = value;
+  }
+  return out;
+}

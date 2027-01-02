@@ -6,14 +6,18 @@ import { notFound } from 'next/navigation';
 import { SignOutButton } from '@/design-system/auth';
 import {
   Badge,
+  formatBadgeLabel,
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
 import { Link, redirect } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
-import { listUserDigitalEntitlements } from '@/modules/digital-delivery';
+import {
+  claimGuestEntitlementsForUser,
+  listUserDigitalEntitlements,
+} from '@/modules/digital-delivery';
 import { canAccessAdmin, getSessionFromHeaders } from '@/modules/identity';
-import { listUserOrders } from '@/modules/orders';
+import { claimGuestOrdersForUser, listUserOrders } from '@/modules/orders';
 import { formatMoney } from '@/shared';
 
 export default async function AccountPage({
@@ -38,6 +42,10 @@ export default async function AccountPage({
   }
 
   const activeLocale = locale as 'en' | 'bn';
+  await Promise.all([
+    claimGuestOrdersForUser(sessionUser.id, sessionUser.email),
+    claimGuestEntitlementsForUser(sessionUser.id, sessionUser.email),
+  ]);
   const [t, userOrders, entitlements] = await Promise.all([
     getTranslations('account'),
     listUserOrders(sessionUser.id),
@@ -80,7 +88,7 @@ export default async function AccountPage({
             {t('roleLabel')}
           </span>
           <Badge variant={canAccessAdmin(sessionUser.role) ? 'accent' : 'neutral'}>
-            {sessionUser.role}
+            {formatBadgeLabel(sessionUser.role)}
           </Badge>
         </div>
         <div className="flex items-center justify-between px-5 py-4">
@@ -127,7 +135,7 @@ export default async function AccountPage({
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge variant="neutral">{order.status}</Badge>
+                  <Badge variant="neutral">{formatBadgeLabel(order.status)}</Badge>
                   <span className="font-mono font-semibold tabular-nums text-ink">
                     {formatMoney(
                       { amountMinor: order.totalMinor, currency: order.currencyCode },

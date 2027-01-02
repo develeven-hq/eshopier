@@ -28,6 +28,7 @@ import {
   recordCouponRedemption,
 } from '@/modules/pricing';
 import {
+  createOrderAccessToken,
   logger,
   NotFoundError,
   sendTransactionalEmail,
@@ -36,9 +37,15 @@ import {
 import { validateCheckoutRules } from '../domain/checkout-validation';
 import { checkoutRequestSchema, type CheckoutRequestInput } from '../schemas';
 
+function appendQueryParam(url: string, key: string, value: string): string {
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+}
+
 export interface CheckoutExecutionResult {
   readonly order: OrderRecord;
   readonly redirectUrl: string;
+  readonly accessToken: string;
   readonly paymentMode: 'live' | 'sandbox';
   readonly deduplicated: boolean;
 }
@@ -56,9 +63,18 @@ export async function executeCheckout(input: {
   const existing = await findOrderByIdempotencyKey(effectiveKey);
   if (existing) {
     const prefix = existing.locale === 'bn' ? '/bn' : '';
+    const accessToken = createOrderAccessToken(
+      existing.orderNumber,
+      existing.customerEmail,
+    );
     return {
       order: existing,
-      redirectUrl: `${prefix}/orders/${existing.orderNumber}`,
+      redirectUrl: appendQueryParam(
+        `${prefix}/orders/${existing.orderNumber}`,
+        'token',
+        accessToken,
+      ),
+      accessToken,
       paymentMode: 'sandbox',
       deduplicated: true,
     };
@@ -175,11 +191,24 @@ export async function executeCheckout(input: {
     await recordCouponRedemption(cart.couponCode);
   }
 
+  const accessToken = createOrderAccessToken(
+    order.orderNumber,
+    order.customerEmail,
+  );
+  const tokenizedOrderUrl = appendQueryParam(
+    `${input.baseUrl}${parsed.locale === 'bn' ? '/bn' : ''}/orders/${order.orderNumber}`,
+    'token',
+    accessToken,
+  );
+  const redirectUrl = session.redirectUrl.startsWith('/')
+    ? appendQueryParam(session.redirectUrl, 'token', accessToken)
+    : session.redirectUrl;
+
   await sendTransactionalEmail({
     to: order.customerEmail,
     subject: `Order ${order.orderNumber} received — eShopier`,
-    text: `Thank you for your order ${order.orderNumber}. Track status at ${input.baseUrl}/track/${order.orderNumber}`,
-    html: `<p>Thank you for your order <strong>${order.orderNumber}</strong>.</p><p>Status: ${finalOrder.status}</p>`,
+    text: `Thank you for your order ${order.orderNumber}. View order details at ${tokenizedOrderUrl} or track delivery at ${input.baseUrl}/track/${order.orderNumber}`,
+    html: `<p>Thank you for your order <strong>${order.orderNumber}</strong>.</p><p>Status: ${finalOrder.status}</p><p><a href="${tokenizedOrderUrl}">View order & downloads</a></p>`,
   });
 
   try {
@@ -194,7 +223,8 @@ export async function executeCheckout(input: {
 
   return {
     order: finalOrder,
-    redirectUrl: session.redirectUrl,
+    redirectUrl,
+    accessToken,
     paymentMode: session.mode,
     deduplicated: false,
   };
@@ -257,10 +287,20 @@ export async function settleOrderPaymentSuccess(input: {
     updated = await transitionOrderStatus(updated.id, 'COMPLETED');
   }
 
+  const settleToken = createOrderAccessToken(
+    updated.orderNumber,
+    updated.customerEmail,
+  );
+  const settleOrderUrl = appendQueryParam(
+    `/orders/${updated.orderNumber}`,
+    'token',
+    settleToken,
+  );
+
   await sendTransactionalEmail({
     to: updated.customerEmail,
     subject: `Payment confirmed for ${updated.orderNumber} — eShopier`,
-    text: `Your payment for ${updated.orderNumber} is confirmed. ${digitalGroup ? 'Digital downloads are now unlocked in your account.' : ''}`,
+    text: `Your payment for ${updated.orderNumber} is confirmed. ${digitalGroup ? `Digital downloads are now unlocked: ${settleOrderUrl}` : ''}`,
     html: `<p>Your payment for <strong>${updated.orderNumber}</strong> is confirmed.</p>`,
   });
 

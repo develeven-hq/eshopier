@@ -20,5 +20,4 @@ export {
 export { SandboxPaymentPanel } from './sandbox-payment-panel';
 export { SiteFooter, type SiteFooterProps } from './site-footer';
 export { SiteHeader, type SiteHeaderProps } from './site-header';
-export { ThemeToggle } from './theme-toggle';
 export { TrackingLookupForm } from './tracking-lookup-form';

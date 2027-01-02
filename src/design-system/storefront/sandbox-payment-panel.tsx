@@ -10,10 +10,12 @@ export function SandboxPaymentPanel({
   orderNumber,
   provider,
   total,
+  accessToken = null,
 }: {
   readonly orderNumber: string;
   readonly provider: string;
   readonly total: Money;
+  readonly accessToken?: string | null;
 }) {
   const t = useTranslations('sandbox');
   const locale = useLocale() === 'bn' ? 'bn' : 'en';
@@ -28,7 +30,12 @@ export function SandboxPaymentPanel({
       const res = await fetch('/api/v1/payments/sandbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderNumber, provider, outcome }),
+        body: JSON.stringify({
+          orderNumber,
+          provider,
+          outcome,
+          ...(accessToken ? { token: accessToken } : {}),
+        }),
       });
       if (!res.ok) {
         const data = (await res.json()) as { message?: string };
@@ -36,7 +43,10 @@ export function SandboxPaymentPanel({
         setBusy(false);
         return;
       }
-      router.push(`/orders/${orderNumber}`);
+      const nextUrl = accessToken
+        ? `/orders/${orderNumber}?token=${encodeURIComponent(accessToken)}`
+        : `/orders/${orderNumber}`;
+      router.push(nextUrl);
       router.refresh();
     } catch {
       setError('Simulation failed');

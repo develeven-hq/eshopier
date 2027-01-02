@@ -2,7 +2,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { OrderDispatchControls } from '@/design-system/admin';
-import { Badge, Surface } from '@/design-system/primitives';
+import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listAdminOrders } from '@/modules/orders';
@@ -70,7 +70,7 @@ export default async function AdminOrdersPage({
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Badge variant="neutral">{order.status}</Badge>
+                    <Badge variant="neutral">{formatBadgeLabel(order.status)}</Badge>
                     <span className="font-mono text-sm font-semibold tabular-nums text-ink">
                       {formatMoney(
                         { amountMinor: order.totalMinor, currency: order.currencyCode },
@@ -87,13 +87,13 @@ export default async function AdminOrdersPage({
                         key={group.id}
                         variant={group.type === 'DIGITAL' ? 'accent' : 'neutral'}
                       >
-                        {group.type}: {group.status}
+                        {formatBadgeLabel(group.type)}: {formatBadgeLabel(group.status)}
                       </Badge>
                     ))}
                     {activeShipment ? (
                       <Link href={`/track/${order.orderNumber}`}>
                         <Badge variant="signal">
-                          {activeShipment.carrier} · {activeShipment.trackingCode} ({activeShipment.status})
+                          {activeShipment.carrier} · {activeShipment.trackingCode} ({formatBadgeLabel(activeShipment.status)})
                         </Badge>
                       </Link>
                     ) : null}

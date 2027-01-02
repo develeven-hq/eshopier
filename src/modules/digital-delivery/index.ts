@@ -1,5 +1,6 @@
 export {
   authorizeAndReadDownload,
+  claimGuestEntitlementsForUser,
   listOrderDigitalEntitlements,
   listUserDigitalEntitlements,
   provisionOrderDigitalEntitlements,

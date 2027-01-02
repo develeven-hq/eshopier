@@ -4,9 +4,49 @@ export const SUPPORTED_CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP'] as const;
 
 export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
 
+export const DEFAULT_FX_RATE_MICROS: Readonly<Record<CurrencyCode, number>> = {
+  USD: 1_000_000,
+  BDT: 120_000_000,
+  EUR: 920_000,
+  GBP: 790_000,
+};
+
 export interface Money {
   readonly amountMinor: number;
   readonly currency: CurrencyCode;
+}
+
+export function convertMinorCurrency(
+  amountMinor: number,
+  fromCurrency: CurrencyCode,
+  targetCurrency: CurrencyCode,
+  fxRates: Readonly<Partial<Record<CurrencyCode, number>>> = {},
+): number {
+  assertSafeMinorUnits(amountMinor);
+  if (fromCurrency === targetCurrency) {
+    return amountMinor;
+  }
+
+  const fromMicros =
+    fxRates[fromCurrency] ?? DEFAULT_FX_RATE_MICROS[fromCurrency];
+  const targetMicros =
+    fxRates[targetCurrency] ?? DEFAULT_FX_RATE_MICROS[targetCurrency];
+
+  const normalizedUsd =
+    fromCurrency === 'USD'
+      ? BigInt(amountMinor)
+      : (BigInt(amountMinor) * BigInt(1_000_000) + BigInt(Math.floor(fromMicros / 2))) /
+        BigInt(fromMicros);
+
+  const converted =
+    (normalizedUsd * BigInt(targetMicros) + BigInt(500_000)) / BigInt(1_000_000);
+  const raw = Number(converted);
+
+  // Unified psychological rounding for BDT minor units (nearest 10 BDT for amounts >= 100 BDT).
+  if (targetCurrency === 'BDT' && raw >= 10_000) {
+    return Math.round(raw / 1000) * 1000;
+  }
+  return raw;
 }
 
 const CURRENCY_EXPONENTS: Readonly<Record<CurrencyCode, number>> = {

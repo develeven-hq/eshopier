@@ -1,4 +1,9 @@
-export { Badge, type BadgeProps, type BadgeVariant } from './badge';
+export {
+  Badge,
+  formatBadgeLabel,
+  type BadgeProps,
+  type BadgeVariant,
+} from './badge';
 export {
   Button,
   getButtonClassName,

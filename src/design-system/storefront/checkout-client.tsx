@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, Surface } from '@/design-system/primitives';
+import { Badge, Button, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { formatMoney, type CurrencyCode, type Money } from '@/shared';
 
 export interface CheckoutZoneOption {
@@ -11,6 +11,14 @@ export interface CheckoutZoneOption {
   readonly nameBn: string;
   readonly estimatedDaysMin: number;
   readonly estimatedDaysMax: number;
+}
+
+export interface CheckoutQuoteTotals {
+  readonly subtotalMinor: number;
+  readonly discountMinor: number;
+  readonly shippingMinor: number;
+  readonly taxMinor: number;
+  readonly totalMinor: number;
 }
 
 export interface CheckoutCartSummary {
@@ -23,6 +31,8 @@ export interface CheckoutCartSummary {
     readonly lineTotal: Money;
   }[];
   readonly subtotal: Money;
+  readonly couponCode: string | null;
+  readonly initialQuote: CheckoutQuoteTotals;
   readonly hasPhysical: boolean;
   readonly isDigitalOnly: boolean;
   readonly isMixed: boolean;
@@ -59,8 +69,62 @@ export function CheckoutClient({
   const [zoneCode, setZoneCode] = useState(zones[0]?.code ?? 'BD_DHAKA');
   const [paymentProvider, setPaymentProvider] = useState<string>('SANDBOX_SHOWCASE');
   const [idempotencyKey] = useState(() => `idem_${crypto.randomUUID()}`);
+  const [couponCode, setCouponCode] = useState<string | null>(cart.couponCode);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<CheckoutQuoteTotals>(cart.initialQuote);
+  const [quoteBusy, setQuoteBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function refreshQuote(nextZoneCode: string) {
+    setQuoteBusy(true);
+    try {
+      const res = await fetch('/api/v1/checkout/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shippingZoneCode: cart.hasPhysical ? nextZoneCode : null,
+          currencyCode: cart.currencyCode,
+        }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        couponCode: string | null;
+        totals: CheckoutQuoteTotals;
+      };
+      setQuote(data.totals);
+      setCouponCode(data.couponCode);
+    } finally {
+      setQuoteBusy(false);
+    }
+  }
+
+  async function applyOrClearCoupon(nextCode: string | null) {
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      const res = await fetch('/api/v1/cart/coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: nextCode }),
+      });
+      const data = (await res.json()) as { message?: string };
+      if (!res.ok) {
+        setCouponError(data.message ?? t('couponInvalid'));
+        return;
+      }
+      if (nextCode) {
+        setCouponInput('');
+      }
+      await refreshQuote(zoneCode);
+    } catch {
+      setCouponError(t('couponInvalid'));
+    } finally {
+      setCouponBusy(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -222,7 +286,10 @@ export function CheckoutClient({
                   <button
                     key={zone.code}
                     type="button"
-                    onClick={() => setZoneCode(zone.code)}
+                    onClick={() => {
+                      setZoneCode(zone.code);
+                      void refreshQuote(zone.code);
+                    }}
                     className={
                       zoneCode === zone.code
                         ? 'rounded-lg border border-ink bg-ink p-3 text-left text-xs text-canvas cursor-pointer'
@@ -231,6 +298,12 @@ export function CheckoutClient({
                   >
                     <p className="font-medium">
                       {locale === 'bn' ? zone.nameBn : zone.nameEn}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] opacity-75">
+                      {t('estimatedDays', {
+                        min: zone.estimatedDaysMin,
+                        max: zone.estimatedDaysMax,
+                      })}
                     </p>
                   </button>
                 ))}
@@ -286,7 +359,7 @@ export function CheckoutClient({
                       {item.variantName}
                     </span>
                     <Badge variant={item.productType === 'DIGITAL' ? 'accent' : 'neutral'}>
-                      {item.productType}
+                      {formatBadgeLabel(item.productType)}
                     </Badge>
                   </div>
                 </div>
@@ -297,12 +370,91 @@ export function CheckoutClient({
             ))}
           </div>
 
+          <div className="space-y-3 border-t border-hairline pt-4">
+            {couponCode ? (
+              <div className="flex items-center justify-between rounded-lg border border-accent/25 bg-subtle px-3 py-2 text-xs">
+                <span className="font-mono text-accent">
+                  {t('couponApplied', { code: couponCode })}
+                </span>
+                <button
+                  type="button"
+                  disabled={couponBusy}
+                  onClick={() => void applyOrClearCoupon(null)}
+                  className="text-ink-muted underline hover:text-ink cursor-pointer"
+                >
+                  {t('couponRemove')}
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  placeholder={t('couponPlaceholder')}
+                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs uppercase text-ink focus:border-ink focus:outline-none"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={couponBusy || !couponInput.trim()}
+                  onClick={() => void applyOrClearCoupon(couponInput.trim())}
+                >
+                  {t('applyCoupon')}
+                </Button>
+              </div>
+            )}
+            {couponError ? (
+              <p className="text-[11px] text-signal">{couponError}</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2 border-t border-hairline pt-4 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-ink-secondary">{t('subtotal')}</span>
+              <span className="font-mono tabular-nums text-ink">
+                {formatMoney(
+                  { amountMinor: quote.subtotalMinor, currency: cart.currencyCode },
+                  locale,
+                )}
+              </span>
+            </div>
+            {quote.discountMinor > 0 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-ink-secondary">{t('discount')}</span>
+                <span className="font-mono tabular-nums text-success">
+                  -{formatMoney(
+                    { amountMinor: quote.discountMinor, currency: cart.currencyCode },
+                    locale,
+                  )}
+                </span>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between">
+              <span className="text-ink-secondary">{t('shipping')}</span>
+              <span className="font-mono tabular-nums text-ink">
+                {quoteBusy
+                  ? '…'
+                  : quote.shippingMinor === 0
+                    ? t('shippingFree')
+                    : formatMoney(
+                        { amountMinor: quote.shippingMinor, currency: cart.currencyCode },
+                        locale,
+                      )}
+              </span>
+            </div>
+          </div>
+
           <div className="flex items-baseline justify-between border-t border-hairline pt-4">
             <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
-              {t('subtotal')}
+              {t('total')}
             </span>
             <span className="font-mono text-xl font-semibold tabular-nums text-ink">
-              {formatMoney(cart.subtotal, locale)}
+              {formatMoney(
+                { amountMinor: quote.totalMinor, currency: cart.currencyCode },
+                locale,
+              )}
             </span>
           </div>
 

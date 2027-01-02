@@ -1,6 +1,11 @@
-import { ForbiddenError, NotFoundError } from '@/shared';
+import {
+  ForbiddenError,
+  NotFoundError,
+  verifyOrderAccessToken,
+} from '@/shared';
 import { evaluateDownloadEligibility } from '../domain/entitlement-rules';
 import {
+  attachGuestEntitlementsToUser,
   findEntitlementForDownload,
   provisionEntitlements,
   queryEntitlementsByOrderId,
@@ -31,10 +36,18 @@ export async function listOrderDigitalEntitlements(
   return queryEntitlementsByOrderId(orderId);
 }
 
+export async function claimGuestEntitlementsForUser(
+  userId: string,
+  email: string,
+): Promise<number> {
+  return attachGuestEntitlementsToUser(userId, email);
+}
+
 export async function authorizeAndReadDownload(input: {
   readonly entitlementId: string;
-  readonly requesterUserId: string;
+  readonly requesterUserId: string | null;
   readonly isAdmin: boolean;
+  readonly accessToken?: string | null | undefined;
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
 }) {
@@ -43,8 +56,16 @@ export async function authorizeAndReadDownload(input: {
     throw new NotFoundError('Digital entitlement not found');
   }
 
-  if (!input.isAdmin && row.ent.userId !== input.requesterUserId) {
-    throw new ForbiddenError('You do not own this digital license.');
+  const isOwner =
+    input.requesterUserId !== null && row.ent.userId === input.requesterUserId;
+  const hasValidToken = verifyOrderAccessToken(
+    row.orderNumber,
+    row.orderCustomerEmail,
+    input.accessToken,
+  );
+
+  if (!input.isAdmin && !isOwner && !hasValidToken) {
+    throw new ForbiddenError('You do not have access to this digital license.');
   }
 
   const eligibility = evaluateDownloadEligibility({

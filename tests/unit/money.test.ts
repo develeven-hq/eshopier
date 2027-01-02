@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  convertMinorCurrency,
   formatMoney,
   fromMinorUnits,
   toMinorUnits,
@@ -45,5 +46,17 @@ describe('money utilities', () => {
     expect(eurEn).toContain('139.50');
     expect(gbpEn).toContain('119');
     expect(bdtBn).toContain('৳');
+  });
+
+  it('applies unified FX conversion and BDT rounding consistently across tiers', () => {
+    const fx = { USD: 1_000_000, BDT: 120_000_000, EUR: 920_000, GBP: 790_000 };
+    // $1.50 -> 180 BDT (18,000 paisa >= 10,000 paisa rounds to nearest 10 BDT = 1,000 paisa)
+    expect(convertMinorCurrency(150, 'USD', 'BDT', fx)).toBe(18000);
+    // $2.10 -> 252 BDT -> rounds consistently to 250 BDT (25,000 paisa)
+    expect(convertMinorCurrency(210, 'USD', 'BDT', fx)).toBe(25000);
+    // Same currency is a no-op
+    expect(convertMinorCurrency(21900, 'USD', 'USD', fx)).toBe(21900);
+    // USD -> EUR
+    expect(convertMinorCurrency(10000, 'USD', 'EUR', fx)).toBe(9200);
   });
 });
