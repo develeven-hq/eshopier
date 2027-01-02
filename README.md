@@ -19,7 +19,7 @@
 - [Database Schema (32 Tables, 15 Enums)](#database-schema-32-tables-15-enums)
 - [Routes & API Reference](#routes--api-reference)
   - [App Router Pages (16)](#app-router-pages-16)
-  - [REST API & Webhook Endpoints (18)](#rest-api--webhook-endpoints-18)
+  - [REST API & Webhook Endpoints (20)](#rest-api--webhook-endpoints-20)
 - [Local Development](#local-development)
 - [Scripts](#scripts)
 - [Environment Variables](#environment-variables)
@@ -43,7 +43,7 @@ eShopier is built to operate as both a flagship **Industrial Design, Tech & Crea
 - **Full Bilingual Localization (`EN` / `BN`):** 100% key-parity UI dictionaries (`messages/en.json`, `messages/bn.json`), localized catalog tables, locale-aware money formatting, and dual-script typography (`Plus Jakarta Sans`, `JetBrains Mono`, `Hind Siliguri`).
 - **Guest-First Shopping & Better Auth RBAC:** Full browsing, search, Q&A, concierge, tracking, and guest cart work without sign-in; signing in at `/checkout` automatically merges the guest cart into the authenticated user cart. Role-gated operations console (`CUSTOMER`, `STAFF`, `ADMIN`).
 - **AI Commerce Suite:** Hybrid search with EN/BN natural-language filter extraction and Reciprocal Rank Fusion (RRF), spec-grounded product Q&A, complementary recommendations, DB-grounded Shopping Concierge drawer, and Admin AI Co-pilot (EN/BN copy enrichment + zero-result search demand-gap analytics).
-- **Tokenized Design System:** Subtle rounded monochrome industrial minimalism with full light/dark mode parity (`src/design-system/tokens.css`), zero inline styles, and zero scattered custom CSS.
+- **Tokenized Design System:** Subtle rounded monochrome industrial minimalism with a refined light-only theme (`src/design-system/tokens.css`), `next/image` optimization, zero inline styles, and zero scattered custom CSS.
 
 ---
 
@@ -265,21 +265,23 @@ All page routes are served under `/[locale]` (`/` defaults to `en`; `/bn/...` se
 | `/[locale]/admin/ai` | `STAFF` / `ADMIN` | Zero-result demand gaps, top search queries, and EN/BN product draft enrichment. |
 | `/[locale]/admin/settings` | `STAFF` / `ADMIN` (`ADMIN` write) | White-label brand metadata, tagline, support email, and sandbox payment toggle. |
 
-### REST API & Webhook Endpoints (18)
+### REST API & Webhook Endpoints (20)
 
 | Method(s) | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET`, `POST` | `/api/auth/[...all]` | Better Auth endpoints (returns clean HTTP `503` if `DATABASE_URL` is missing). |
-| `GET` | `/api/v1/health` | Service health and capability metadata (Node.js runtime). |
+| `GET` | `/api/v1/health` | Service health with live Postgres connectivity ping (HTTP `503` when degraded). |
 | `GET` | `/api/v1/cart` | Fetch or initialize hydrated guest/user cart. |
 | `POST` | `/api/v1/cart/items` | Add SKU variant to cart and attach HTTP-only cart cookie. |
 | `PATCH`, `DELETE` | `/api/v1/cart/items/[variantId]` | Update line quantity or remove line item. |
 | `POST` | `/api/v1/cart/coupon` | Apply or clear promo code on cart. |
-| `POST` | `/api/v1/checkout` | Rate-limited, idempotent checkout orchestrator. |
-| `POST` | `/api/v1/payments/sandbox` | Trigger simulated `PAID` / `FAILED` settlement when sandbox mode is enabled. |
-| `POST` | `/api/v1/webhooks/payments/[provider]` | Signed payment gateway webhook ingestion. |
-| `POST` | `/api/v1/webhooks/couriers/[carrier]` | Normalized courier status webhook ingestion. |
-| `GET` | `/api/v1/digital/download/[entitlementId]` | Authorized digital asset download with limit/expiry enforcement. |
+| `POST` | `/api/v1/checkout/quote` | Server-computed live quote returning subtotal, discount, shipping, and total. |
+| `POST` | `/api/v1/checkout` | Rate-limited, idempotent checkout orchestrator (returns signed guest order token). |
+| `POST` | `/api/v1/payments/sandbox` | Owner/token-gated simulated `PAID` / `FAILED` settlement when both DB and env flags enable sandbox mode. |
+| `POST` | `/api/v1/webhooks/payments/[provider]` | Verified payment webhook ingestion (Stripe `Stripe-Signature`, SSLCommerz form IPN validation, internal HMAC). |
+| `POST` | `/api/v1/webhooks/couriers/[carrier]` | Verified courier status webhook ingestion (`COURIER_WEBHOOK_SECRET` / HMAC / Bearer; fails closed in production). |
+| `GET`, `POST` | `/api/v1/cron/sweep-reservations` | `CRON_SECRET`-authenticated job releasing expired stock reservations and expiring abandoned orders. |
+| `GET` | `/api/v1/digital/download/[entitlementId]` | Authorized digital asset download (owner session, admin, or signed `?token=`). |
 | `GET` | `/api/v1/track/[orderNumber]` | Public JSON shipment tracking payload. |
 | `GET` | `/api/v1/search` | Hybrid search API returning products and extracted EN/BN filters. |
 | `POST` | `/api/v1/ai/concierge` | DB-grounded Shopping Concierge endpoint. |
@@ -357,7 +359,7 @@ Open [http://localhost:3000](http://localhost:3000) (English) or [http://localho
 | `pnpm db:migrate` | Apply Drizzle migrations using `.env.local`. |
 | `pnpm db:push` | Push current Drizzle schema directly to Postgres using `.env.local`. |
 | `pnpm db:seed` | Run idempotent catalog, FX, zones, coupons, order, and demo user seed. |
-| `pnpm db:sync` | Automated `drizzle-kit push --force` + `scripts/seed.ts` (used in `vercel.ts`; skips cleanly when `DATABASE_URL` is unset). |
+| `pnpm db:sync` | Runs versioned `drizzle-kit migrate` when `src/db/migrations/*.sql` exists (guards `push --force` and auto-seed behind explicit opt-ins in production). |
 
 ---
 
@@ -369,7 +371,8 @@ See [`.env.example`](.env.example) for the complete template. Optional integrati
 | --- | --- | --- | --- |
 | Database | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Yes | Local Docker (`127.0.0.1:5433`) or Neon Postgres. `drizzle.config.ts` prefers `DATABASE_URL_UNPOOLED` for DDL. |
 | Auth | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Yes | Random secret + canonical base URL (e.g., `https://eshopier.vercel.app` in prod). |
-| Showcase | `ESHOP_SANDBOX_PAYMENTS_ENABLED` | Optional | Set `true` to enable interactive demo payment simulator (`SANDBOX_SHOWCASE`). |
+| Security & Cron | `ORDER_ACCESS_SECRET`, `CRON_SECRET`, `COURIER_WEBHOOK_SECRET` | Recommended (Prod) | HMAC secret for guest order/download tokens, Bearer secret for reservation sweep cron, and courier webhook verification (fails closed in production when unset). |
+| Showcase | `ESHOP_SANDBOX_PAYMENTS_ENABLED`, `ESHOP_ALLOW_SCHEMA_PUSH`, `ESHOP_AUTO_SEED` | Optional | Sandbox payment toggle (must also be enabled in DB settings) and explicit production opt-ins for `db:sync`. |
 | AI | `AI_GATEWAY_API_KEY` | Optional | Uses deterministic grounded fallbacks when unset. |
 | Rate Limit | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Uses in-memory limiter fallback when unset. |
 | Blob Storage | `BLOB_READ_WRITE_TOKEN`, `BLOB_STORE_ID` | Optional | Private digital asset streaming; falls back to showcase archive response locally. |
@@ -404,19 +407,21 @@ Run the full quality gate before opening or merging a pull request:
 pnpm check && pnpm build
 ```
 
-Current Vitest unit test suites (`tests/unit/` — 11 files, 33 tests):
+Current Vitest unit test suites (`tests/unit/` — 13 files, 39 tests):
 
 - `ai-search.test.ts` — EN/BN natural-language filter parsing & RRF ranking
 - `cart-rules.test.ts` — Hybrid cart classification & guest/user quantity merge
 - `catalog-pricing.test.ts` — SKU price resolution & stock status derivation
 - `digital-entitlement.test.ts` — Download limits, expiry & license invariants
 - `i18n-parity.test.ts` — Strict 1:1 key parity between `messages/en.json` and `messages/bn.json`
-- `money.test.ts` — Integer minor-unit formatting & FX conversion
+- `money.test.ts` — Integer minor-unit formatting & unified FX conversion
+- `order-access-token.test.ts` — Signed HMAC order access token generation & timing-safe verification
 - `pricing-engine.test.ts` — Coupons, subtotals & shipping zone calculations
 - `rbac.test.ts` — `CUSTOMER` / `STAFF` / `ADMIN` access guards
 - `shipping-tracking.test.ts` — Carrier status normalization & shipment state machine
 - `state-machines.test.ts` — Order & fulfillment group transition guards
 - `store-config.test.ts` — Default & override config resolution
+- `webhook-security.test.ts` — Stripe `Stripe-Signature`, replay-window, and courier webhook authentication
 
 ---
 
