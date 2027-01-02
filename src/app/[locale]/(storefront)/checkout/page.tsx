@@ -12,7 +12,7 @@ import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { getHydratedCart } from '@/modules/cart';
 import { getSessionFromHeaders } from '@/modules/identity';
-import { listActiveShippingZones } from '@/modules/pricing';
+import { computeQuoteForLines, listActiveShippingZones } from '@/modules/pricing';
 import { getLiveStoreConfig } from '@/modules/store-config';
 import {
   CART_COOKIE_NAME,
@@ -65,7 +65,30 @@ export default async function CheckoutPage({
         listActiveShippingZones(),
       ]);
 
+      zones = activeZones.map((z) => ({
+        code: z.code,
+        nameEn: z.nameEn,
+        nameBn: z.nameBn,
+        estimatedDaysMin: z.estimatedDaysMin,
+        estimatedDaysMax: z.estimatedDaysMax,
+      }));
+
       if (cart.items.length > 0) {
+        const defaultZoneCode = cart.analysis.hasPhysical
+          ? (zones[0]?.code ?? null)
+          : null;
+        const initialQuoteResult = await computeQuoteForLines({
+          items: cart.items.map((item) => ({
+            unitPriceMinor: item.unitPrice.amountMinor,
+            quantity: item.quantity,
+            weightGrams: item.weightGrams,
+            productType: item.productType,
+          })),
+          couponCode: cart.couponCode,
+          shippingZoneCode: defaultZoneCode,
+          currencyCode: cart.currencyCode,
+        });
+
         cartSummary = {
           items: cart.items.map((item) => ({
             id: item.id,
@@ -76,19 +99,14 @@ export default async function CheckoutPage({
             lineTotal: item.lineTotal,
           })),
           subtotal: cart.subtotal,
+          couponCode: cart.couponCode,
+          initialQuote: initialQuoteResult.totals,
           hasPhysical: cart.analysis.hasPhysical,
           isDigitalOnly: cart.analysis.isDigitalOnly,
           isMixed: cart.analysis.isMixed,
           currencyCode: cart.currencyCode,
         };
       }
-      zones = activeZones.map((z) => ({
-        code: z.code,
-        nameEn: z.nameEn,
-        nameBn: z.nameBn,
-        estimatedDaysMin: z.estimatedDaysMin,
-        estimatedDaysMax: z.estimatedDaysMax,
-      }));
     } catch {
       cartSummary = null;
     }

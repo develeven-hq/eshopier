@@ -23,6 +23,8 @@ export {
 } from './order-token';
 export {
   assertSafeMinorUnits,
+  convertMinorCurrency,
+  DEFAULT_FX_RATE_MICROS,
   formatMoney,
   fromMinorUnits,
   SUPPORTED_CURRENCIES,

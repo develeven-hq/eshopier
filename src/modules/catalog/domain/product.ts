@@ -1,4 +1,4 @@
-import type { CurrencyCode, Money } from '@/shared';
+import { convertMinorCurrency, type CurrencyCode, type Money } from '@/shared';
 
 export type ProductType = 'PHYSICAL' | 'DIGITAL';
 export type StockStatus =
@@ -110,31 +110,6 @@ export interface AdminCatalogStats {
   readonly totalCategories: number;
 }
 
-const DEFAULT_RATE_MICROS: Readonly<Record<CurrencyCode, number>> = {
-  USD: 1_000_000,
-  BDT: 120_000_000,
-  EUR: 920_000,
-  GBP: 790_000,
-};
-
-function convertMinorFromUsd(
-  usdMinor: number,
-  targetCurrency: CurrencyCode,
-  fxRates: Readonly<Partial<Record<CurrencyCode, number>>>,
-): number {
-  const rateMicros = fxRates[targetCurrency] ?? DEFAULT_RATE_MICROS[targetCurrency];
-  // Scale with BigInt to avoid floating-point drift on large amounts.
-  const converted =
-    (BigInt(usdMinor) * BigInt(rateMicros) + BigInt(500_000)) / BigInt(1_000_000);
-  const raw = Number(converted);
-
-  // Clean psychological rounding for BDT minor units (round to nearest 1000 paisa = 10 BDT).
-  if (targetCurrency === 'BDT' && raw >= 100_000) {
-    return Math.round(raw / 1000) * 1000;
-  }
-  return raw;
-}
-
 export function resolveVariantPrice(
   prices: readonly VariantPriceEntry[],
   fxRates: Readonly<Partial<Record<CurrencyCode, number>>>,
@@ -162,29 +137,17 @@ export function resolveVariantPrice(
     };
   }
 
-  const baseRateMicros =
-    fxRates[usdBase.currencyCode] ?? DEFAULT_RATE_MICROS[usdBase.currencyCode];
-  const normalizedUsdMinor =
-    usdBase.currencyCode === 'USD'
-      ? usdBase.amountMinor
-      : Number(
-          (BigInt(usdBase.amountMinor) * BigInt(1_000_000)) / BigInt(baseRateMicros),
-        );
-
-  const convertedAmount = convertMinorFromUsd(
-    normalizedUsdMinor,
+  const convertedAmount = convertMinorCurrency(
+    usdBase.amountMinor,
+    usdBase.currencyCode,
     targetCurrency,
     fxRates,
   );
   const convertedCompareAt =
     usdBase.compareAtMinor !== null
-      ? convertMinorFromUsd(
-          usdBase.currencyCode === 'USD'
-            ? usdBase.compareAtMinor
-            : Number(
-                (BigInt(usdBase.compareAtMinor) * BigInt(1_000_000)) /
-                  BigInt(baseRateMicros),
-              ),
+      ? convertMinorCurrency(
+          usdBase.compareAtMinor,
+          usdBase.currencyCode,
           targetCurrency,
           fxRates,
         )

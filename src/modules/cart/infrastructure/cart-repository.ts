@@ -12,20 +12,17 @@ import {
   productVariants,
   variantPrices,
 } from '@/db/schema';
-import { NotFoundError, type CurrencyCode } from '@/shared';
+import {
+  convertMinorCurrency,
+  NotFoundError,
+  type CurrencyCode,
+} from '@/shared';
 import {
   analyzeHybridCart,
   mergeCartQuantities,
   type HydratedCart,
   type HydratedCartLine,
 } from '../domain/cart-rules';
-
-const DEFAULT_RATE_MICROS: Readonly<Record<CurrencyCode, number>> = {
-  USD: 1_000_000,
-  BDT: 120_000_000,
-  EUR: 920_000,
-  GBP: 790_000,
-};
 
 function resolveMinorPrice(
   rows: readonly { currencyCode: CurrencyCode; amountMinor: number }[],
@@ -36,15 +33,7 @@ function resolveMinorPrice(
   if (explicit) return explicit.amountMinor;
   const usd = rows.find((r) => r.currencyCode === 'USD') ?? rows[0];
   if (!usd) return 0;
-  if (usd.currencyCode === currency) return usd.amountMinor;
-  const baseMicros = fxMap[usd.currencyCode] ?? DEFAULT_RATE_MICROS[usd.currencyCode];
-  const targetMicros = fxMap[currency] ?? DEFAULT_RATE_MICROS[currency];
-  const normalizedUsd = (BigInt(usd.amountMinor) * BigInt(1_000_000)) / BigInt(baseMicros);
-  const converted = Number((normalizedUsd * BigInt(targetMicros) + BigInt(500_000)) / BigInt(1_000_000));
-  if (currency === 'BDT' && converted >= 100_000) {
-    return Math.round(converted / 1000) * 1000;
-  }
-  return converted;
+  return convertMinorCurrency(usd.amountMinor, usd.currencyCode, currency, fxMap);
 }
 
 export async function findOrCreateCart(options: {

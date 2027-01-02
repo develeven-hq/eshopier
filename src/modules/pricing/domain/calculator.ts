@@ -1,4 +1,4 @@
-import type { CurrencyCode } from '@/shared';
+import { convertMinorCurrency, type CurrencyCode } from '@/shared';
 
 export type CouponType = 'PERCENTAGE' | 'FIXED_MINOR';
 
@@ -40,27 +40,12 @@ export interface OrderTotalsBreakdown {
   readonly totalMinor: number;
 }
 
-const DEFAULT_RATE_MICROS: Readonly<Record<CurrencyCode, number>> = {
-  USD: 1_000_000,
-  BDT: 120_000_000,
-  EUR: 920_000,
-  GBP: 790_000,
-};
-
 export function convertUsdMinorToCurrency(
   usdMinor: number,
   targetCurrency: CurrencyCode,
   fxRates: Readonly<Partial<Record<CurrencyCode, number>>>,
 ): number {
-  if (targetCurrency === 'USD') return usdMinor;
-  const rateMicros = fxRates[targetCurrency] ?? DEFAULT_RATE_MICROS[targetCurrency];
-  const converted =
-    (BigInt(usdMinor) * BigInt(rateMicros) + BigInt(500_000)) / BigInt(1_000_000);
-  const raw = Number(converted);
-  if (targetCurrency === 'BDT' && raw >= 10_000) {
-    return Math.round(raw / 1000) * 1000;
-  }
-  return raw;
+  return convertMinorCurrency(usdMinor, 'USD', targetCurrency, fxRates);
 }
 
 export function isCouponApplicable(
