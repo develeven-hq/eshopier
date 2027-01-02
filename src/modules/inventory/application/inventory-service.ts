@@ -2,6 +2,7 @@ import {
   consumeReservationsForOrder,
   releaseReservationsForOrder,
   reserveItemsAtomically,
+  restockOrderLineItems,
   sweepExpiredActiveReservations,
   type SweepReservationsResult,
 } from '../infrastructure/inventory-repository';
@@ -31,4 +32,10 @@ export async function releaseOrderReservations(
 
 export async function sweepExpiredReservations(): Promise<SweepReservationsResult> {
   return sweepExpiredActiveReservations();
+}
+
+export async function restockOrderItems(
+  items: readonly { readonly variantId: string; readonly quantity: number }[],
+): Promise<void> {
+  return restockOrderLineItems(items);
 }

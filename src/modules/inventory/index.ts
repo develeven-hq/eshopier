@@ -2,6 +2,7 @@ export {
   consumeOrderReservations,
   releaseOrderReservations,
   reserveStockForOrder,
+  restockOrderItems,
   sweepExpiredReservations,
 } from './application/inventory-service';
 export {

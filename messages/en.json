@@ -178,7 +178,11 @@
     "notFoundDesc": "Please double-check your order number and try again.",
     "accessDeniedTitle": "Access restricted",
     "accessDeniedDesc": "Sign in with the account that placed this order or open the secure link from your order confirmation.",
-    "signInToView": "Sign in to view order"
+    "signInToView": "Sign in to view order",
+    "printInvoice": "Print Invoice",
+    "cancelOrder": "Cancel Order",
+    "cancelling": "Cancelling…",
+    "confirmCancel": "Confirm Cancel"
   },
   "track": {
     "title": "Track Shipment",
@@ -335,7 +339,10 @@
     "couponSaved": "Coupon created.",
     "activateBtn": "Activate",
     "deactivateBtn": "Deactivate",
-    "deleteBtn": "Delete"
+    "deleteBtn": "Delete",
+    "refundBtn": "Refund",
+    "cancelOrderBtn": "Cancel Order",
+    "confirmAction": "Confirm"
   },
   "footer": {
     "description": "Precision hardware and instant digital tools curated by DevEleven.",

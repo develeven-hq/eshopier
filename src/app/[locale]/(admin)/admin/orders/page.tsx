@@ -1,7 +1,7 @@
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { OrderDispatchControls } from '@/design-system/admin';
+import { OrderDispatchControls, OrderRefundButton } from '@/design-system/admin';
 import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -99,14 +99,20 @@ export default async function AdminOrdersPage({
                     ) : null}
                   </div>
 
-                  {physicalGroup ? (
-                    <OrderDispatchControls
-                      orderId={order.id}
-                      fulfillmentGroupId={physicalGroup.id}
-                      existingShipmentId={activeShipment?.id ?? null}
-                      existingShipmentStatus={activeShipment?.status ?? null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {physicalGroup ? (
+                      <OrderDispatchControls
+                        orderId={order.id}
+                        fulfillmentGroupId={physicalGroup.id}
+                        existingShipmentId={activeShipment?.id ?? null}
+                        existingShipmentStatus={activeShipment?.status ?? null}
+                      />
+                    ) : null}
+                    <OrderRefundButton
+                      orderNumber={order.orderNumber}
+                      status={order.status}
                     />
-                  ) : null}
+                  </div>
                 </div>
               </Surface>
             );

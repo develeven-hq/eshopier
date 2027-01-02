@@ -9,6 +9,7 @@ import {
   consumeOrderReservations,
   releaseOrderReservations,
   reserveStockForOrder,
+  restockOrderItems,
 } from '@/modules/inventory';
 import {
   createOrderRecord,
@@ -28,10 +29,12 @@ import {
   recordCouponRedemption,
 } from '@/modules/pricing';
 import {
+  ConflictError,
   createOrderAccessToken,
   logger,
   NotFoundError,
   sendTransactionalEmail,
+  ValidationError,
   type CurrencyCode,
 } from '@/shared';
 import { validateCheckoutRules } from '../domain/checkout-validation';
@@ -351,4 +354,138 @@ export async function settleOrderPaymentFailure(input: {
     return transitionOrderStatus(order.id, 'CANCELLED');
   }
   return order;
+}
+
+export async function cancelOrderByActor(input: {
+  readonly orderNumber: string;
+  readonly reason?: string | undefined;
+  readonly isStaff: boolean;
+}): Promise<OrderRecord> {
+  const order = await getOrderByNumber(input.orderNumber);
+  if (!order) {
+    throw new NotFoundError(`Order ${input.orderNumber} not found`);
+  }
+
+  const allowedStatuses = input.isStaff
+    ? ['PENDING_PAYMENT', 'COD_CONFIRMED', 'PROCESSING']
+    : ['PENDING_PAYMENT', 'COD_CONFIRMED'];
+
+  if (!allowedStatuses.includes(order.status)) {
+    throw new ConflictError(
+      `Order ${order.orderNumber} cannot be cancelled while in status ${order.status}.`,
+    );
+  }
+
+  await releaseOrderReservations(order.id, 'RELEASED');
+
+  if (order.status === 'PROCESSING') {
+    const physicalItems = order.items
+      .filter((item) => item.productType === 'PHYSICAL')
+      .map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
+    if (physicalItems.length > 0) {
+      await restockOrderItems(physicalItems);
+    }
+  }
+
+  await revokeOrderEntitlements(order.id);
+  for (const group of order.fulfillmentGroups) {
+    if (group.status !== 'CANCELLED') {
+      await updateFulfillmentGroupStatus(group.id, 'CANCELLED');
+    }
+  }
+
+  const cancelled = await transitionOrderStatus(order.id, 'CANCELLED');
+  await recordPaymentEvent({
+    orderId: order.id,
+    provider: order.paymentProvider,
+    providerEventId: `cancel_${crypto.randomUUID().slice(0, 12)}`,
+    type: 'FAILED',
+    amountMinor: order.totalMinor,
+    currencyCode: order.currencyCode,
+    payload: { reason: input.reason ?? 'Cancelled by actor', isStaff: input.isStaff },
+  });
+
+  await sendTransactionalEmail({
+    to: order.customerEmail,
+    subject: `Order ${order.orderNumber} cancelled — eShopier`,
+    text: `Your order ${order.orderNumber} has been cancelled.${input.reason ? ` Reason: ${input.reason}` : ''}`,
+    html: `<p>Your order <strong>${order.orderNumber}</strong> has been cancelled.</p>`,
+  });
+
+  return cancelled;
+}
+
+export async function refundOrderByAdmin(input: {
+  readonly orderNumber: string;
+  readonly reason?: string | undefined;
+  readonly amountMinor?: number | undefined;
+}): Promise<OrderRecord> {
+  const order = await getOrderByNumber(input.orderNumber);
+  if (!order) {
+    throw new NotFoundError(`Order ${input.orderNumber} not found`);
+  }
+
+  const refundableStatuses = [
+    'PAID',
+    'PROCESSING',
+    'SHIPPED',
+    'DELIVERED',
+    'REFUND_REQUESTED',
+  ];
+  if (!refundableStatuses.includes(order.status)) {
+    throw new ConflictError(
+      `Order ${order.orderNumber} cannot be refunded while in status ${order.status}.`,
+    );
+  }
+
+  const refundMinor = input.amountMinor ?? order.totalMinor;
+  if (!Number.isInteger(refundMinor) || refundMinor <= 0 || refundMinor > order.totalMinor) {
+    throw new ValidationError('Refund amount must be between 1 and the order total in minor units.');
+  }
+
+  const isFullRefund = refundMinor === order.totalMinor;
+  const previousStatus = order.status;
+
+  if (previousStatus !== 'REFUND_REQUESTED') {
+    await transitionOrderStatus(order.id, 'REFUND_REQUESTED');
+  }
+
+  const nextStatus = isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+  const refunded = await transitionOrderStatus(order.id, nextStatus);
+
+  await recordPaymentEvent({
+    orderId: order.id,
+    provider: order.paymentProvider,
+    providerEventId: `refund_${crypto.randomUUID().slice(0, 12)}`,
+    type: 'REFUNDED',
+    amountMinor: refundMinor,
+    currencyCode: order.currencyCode,
+    payload: { reason: input.reason ?? 'Refunded by admin', isFullRefund },
+  });
+
+  if (isFullRefund) {
+    await revokeOrderEntitlements(order.id);
+    if (previousStatus !== 'SHIPPED' && previousStatus !== 'DELIVERED') {
+      const physicalItems = order.items
+        .filter((item) => item.productType === 'PHYSICAL')
+        .map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
+      if (physicalItems.length > 0) {
+        await restockOrderItems(physicalItems);
+      }
+      for (const group of order.fulfillmentGroups) {
+        if (group.status === 'PENDING' || group.status === 'PROCESSING') {
+          await updateFulfillmentGroupStatus(group.id, 'CANCELLED');
+        }
+      }
+    }
+  }
+
+  await sendTransactionalEmail({
+    to: order.customerEmail,
+    subject: `Refund processed for ${order.orderNumber} — eShopier`,
+    text: `A ${isFullRefund ? 'full' : 'partial'} refund has been recorded for order ${order.orderNumber}.`,
+    html: `<p>A ${isFullRefund ? 'full' : 'partial'} refund has been processed for order <strong>${order.orderNumber}</strong>.</p>`,
+  });
+
+  return refunded;
 }

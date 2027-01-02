@@ -1,5 +1,7 @@
 export {
+  cancelOrderByActor,
   executeCheckout,
+  refundOrderByAdmin,
   settleOrderPaymentFailure,
   settleOrderPaymentSuccess,
   type CheckoutExecutionResult,
