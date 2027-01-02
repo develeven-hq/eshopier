@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { ValidationError } from '@/shared';
 import {
+  buildBkashCreatePayload,
+  getBkashBaseUrl,
+  getNagadBaseUrl,
   parseFormUrlEncoded,
   verifyHmacSha256Signature,
   verifyStripeWebhookSignature,
@@ -286,11 +289,75 @@ const sslCommerzAdapter: PaymentGatewayAdapter = {
 const bkashAdapter: PaymentGatewayAdapter = {
   provider: 'BKASH',
   async createSession(req) {
-    if (!process.env.BKASH_APP_KEY || !process.env.BKASH_APP_SECRET) {
+    const appKey = process.env.BKASH_APP_KEY;
+    const appSecret = process.env.BKASH_APP_SECRET;
+    const username = process.env.BKASH_USERNAME;
+    const password = process.env.BKASH_PASSWORD;
+    if (!appKey || !appSecret || !username || !password) {
       if (isSandboxAllowed()) return sandboxRedirect('BKASH', req);
       throw new ValidationError('bKash credentials are not configured');
     }
-    return sandboxRedirect('BKASH', req);
+
+    const isLive = process.env.BKASH_IS_LIVE === 'true';
+    const baseUrl = getBkashBaseUrl(isLive);
+
+    try {
+      const tokenRes = await fetch(`${baseUrl}/tokenized/checkout/token/grant`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          username,
+          password,
+        },
+        body: JSON.stringify({ app_key: appKey, app_secret: appSecret }),
+      });
+
+      if (!tokenRes.ok) {
+        throw new ValidationError('Failed to obtain bKash checkout grant token');
+      }
+
+      const tokenData = (await tokenRes.json()) as { id_token?: string };
+      if (!tokenData.id_token) {
+        throw new ValidationError('Missing bKash id_token in grant response');
+      }
+
+      const createRes = await fetch(`${baseUrl}/tokenized/checkout/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          authorization: tokenData.id_token,
+          'x-app-key': appKey,
+        },
+        body: JSON.stringify(buildBkashCreatePayload(req)),
+      });
+
+      if (!createRes.ok) {
+        throw new ValidationError('Failed to initialize bKash payment session');
+      }
+
+      const createData = (await createRes.json()) as {
+        paymentID?: string;
+        bkashURL?: string;
+      };
+      if (!createData.paymentID || !createData.bkashURL) {
+        throw new ValidationError('Incomplete bKash create payment response');
+      }
+
+      return {
+        provider: 'BKASH',
+        sessionId: createData.paymentID,
+        status: 'REDIRECT',
+        redirectUrl: createData.bkashURL,
+        mode: isLive ? 'live' : 'sandbox',
+      };
+    } catch (error) {
+      if (isSandboxAllowed()) {
+        return sandboxRedirect('BKASH', req);
+      }
+      throw error;
+    }
   },
   verifyWebhook: createHmacWebhookVerifier(
     'BKASH',
@@ -302,11 +369,72 @@ const bkashAdapter: PaymentGatewayAdapter = {
 const nagadAdapter: PaymentGatewayAdapter = {
   provider: 'NAGAD',
   async createSession(req) {
-    if (!process.env.NAGAD_MERCHANT_ID || !process.env.NAGAD_PRIVATE_KEY) {
+    const merchantId = process.env.NAGAD_MERCHANT_ID;
+    const privateKey = process.env.NAGAD_PRIVATE_KEY;
+    const publicKey = process.env.NAGAD_PUBLIC_KEY;
+    if (!merchantId || !privateKey || !publicKey) {
       if (isSandboxAllowed()) return sandboxRedirect('NAGAD', req);
       throw new ValidationError('Nagad credentials are not configured');
     }
-    return sandboxRedirect('NAGAD', req);
+
+    const isLive = process.env.NAGAD_IS_LIVE === 'true';
+    const baseUrl = getNagadBaseUrl(isLive);
+    const datetime = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+    const challenge = crypto.randomBytes(20).toString('hex');
+
+    try {
+      const sensitiveData = JSON.stringify({
+        merchantId,
+        datetime,
+        orderId: req.orderNumber,
+        challenge,
+      });
+      const signature = crypto
+        .sign('RSA-SHA256', Buffer.from(sensitiveData, 'utf8'), privateKey)
+        .toString('base64');
+
+      const initRes = await fetch(
+        `${baseUrl}/check-out/initialize/${merchantId}/${req.orderNumber}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-KM-Api-Version': 'v-0.2.0',
+            'X-KM-Client-Type': 'PC_WEB',
+          },
+          body: JSON.stringify({
+            dateTime: datetime,
+            sensitiveData: Buffer.from(sensitiveData, 'utf8').toString('base64'),
+            signature,
+          }),
+        },
+      );
+
+      if (!initRes.ok) {
+        throw new ValidationError('Failed to initialize Nagad payment session');
+      }
+
+      const initData = (await initRes.json()) as {
+        callBackUrl?: string;
+        paymentReferenceId?: string;
+      };
+      if (!initData.callBackUrl) {
+        throw new ValidationError('Missing Nagad callback URL in response');
+      }
+
+      return {
+        provider: 'NAGAD',
+        sessionId: initData.paymentReferenceId ?? req.orderNumber,
+        status: 'REDIRECT',
+        redirectUrl: initData.callBackUrl,
+        mode: isLive ? 'live' : 'sandbox',
+      };
+    } catch (error) {
+      if (isSandboxAllowed()) {
+        return sandboxRedirect('NAGAD', req);
+      }
+      throw error;
+    }
   },
   verifyWebhook: createHmacWebhookVerifier(
     'NAGAD',
