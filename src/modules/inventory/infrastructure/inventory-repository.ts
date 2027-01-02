@@ -159,3 +159,23 @@ export async function sweepExpiredActiveReservations(): Promise<SweepReservation
     };
   });
 }
+
+export async function restockOrderLineItems(
+  items: readonly { readonly variantId: string; readonly quantity: number }[],
+): Promise<void> {
+  if (items.length === 0) return;
+  const db = getDb();
+
+  await db.transaction(async (tx) => {
+    for (const item of items) {
+      if (item.quantity <= 0) continue;
+      await tx
+        .update(inventoryItems)
+        .set({
+          onHand: sql`${inventoryItems.onHand} + ${item.quantity}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(inventoryItems.variantId, item.variantId));
+    }
+  });
+}

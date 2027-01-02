@@ -14,6 +14,9 @@ describe('order state machine & fulfillment planning', () => {
     expect(canTransitionOrder('PAID', 'PROCESSING')).toBe(true);
     expect(canTransitionOrder('SHIPPED', 'DELIVERED')).toBe(true);
     expect(canTransitionOrder('DELIVERED', 'COMPLETED')).toBe(true);
+    expect(canTransitionOrder('PAID', 'REFUND_REQUESTED')).toBe(true);
+    expect(canTransitionOrder('REFUND_REQUESTED', 'REFUNDED')).toBe(true);
+    expect(canTransitionOrder('PARTIALLY_REFUNDED', 'COMPLETED')).toBe(true);
 
     expect(canTransitionOrder('PENDING_PAYMENT', 'DELIVERED')).toBe(false);
     expect(canTransitionOrder('EXPIRED', 'PAID')).toBe(false);
