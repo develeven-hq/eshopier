@@ -254,7 +254,22 @@
     "demoAdminLabel": "অ্যাডমিন",
     "demoCustomerLabel": "কাস্টমার",
     "demoFillAdmin": "অ্যাডমিন পূরণ",
-    "demoFillCustomer": "কাস্টমার পূরণ"
+    "demoFillCustomer": "কাস্টমার পূরণ",
+    "forgotPasswordLink": "পাসওয়ার্ড ভুলে গেছেন?",
+    "forgotTitle": "পাসওয়ার্ড রিসেট করুন",
+    "forgotSubtitle": "আপনার অ্যাকাউন্টের ইমেইল দিন, আমরা রিসেট লিংক পাঠিয়ে দেব।",
+    "sendResetButton": "রিসেট লিংক পাঠান",
+    "sendingReset": "পাঠানো হচ্ছে…",
+    "resetSentMessage": "ইমেইলটি মিললে একটি পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।",
+    "resetTitle": "নতুন পাসওয়ার্ড দিন",
+    "resetSubtitle": "কমপক্ষে ৮ অক্ষরের একটি নতুন পাসওয়ার্ড ব্যবহার করুন।",
+    "newPasswordLabel": "নতুন পাসওয়ার্ড",
+    "confirmPasswordLabel": "পাসওয়ার্ড নিশ্চিত করুন",
+    "passwordMismatch": "দুইটি পাসওয়ার্ড মেলেনি।",
+    "resetButton": "পাসওয়ার্ড আপডেট করুন",
+    "resetting": "আপডেট হচ্ছে…",
+    "resetSuccessMessage": "পাসওয়ার্ড আপডেট হয়েছে। এখন সাইন ইন করতে পারবেন।",
+    "invalidResetToken": "রিসেট লিংকটি অবৈধ বা মেয়াদ শেষ হয়েছে।"
   },
   "account": {
     "title": "অ্যাকাউন্ট",

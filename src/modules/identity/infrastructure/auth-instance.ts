@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { getDb } from '@/db';
 import { account, session, user, verification } from '@/db/schema';
+import { sendTransactionalEmail } from '@/shared';
 
 function createAuthInstance() {
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -36,6 +37,14 @@ function createAuthInstance() {
     ],
     emailAndPassword: {
       enabled: true,
+      async sendResetPassword({ user: targetUser, url }) {
+        await sendTransactionalEmail({
+          to: targetUser.email,
+          subject: 'Reset your eShopier password',
+          text: `Reset your eShopier password using this link: ${url}`,
+          html: `<p>Click the link below to reset your <strong>eShopier</strong> password:</p><p><a href="${url}">${url}</a></p>`,
+        });
+      },
     },
     user: {
       additionalFields: {
