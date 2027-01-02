@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { createReviewSchema, submitProductReview } from '@/modules/catalog';
 import { requireSession } from '@/modules/identity';
 import { checkRateLimit } from '@/shared';
+import { invalidateCatalogCache } from '@/app/_lib/catalog-cache';
 import {
   ensureDatabaseConfigured,
   getRequestPreferences,
@@ -39,6 +40,7 @@ export async function POST(
       authorName: sessionUser.name || 'Customer',
       review: parsed,
     });
+    invalidateCatalogCache();
 
     return NextResponse.json({ review }, { status: 201 });
   } catch (error) {
