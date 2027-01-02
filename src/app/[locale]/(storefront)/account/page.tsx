@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { SignOutButton } from '@/design-system/auth';
 import {
   Badge,
+  formatBadgeLabel,
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
@@ -87,7 +88,7 @@ export default async function AccountPage({
             {t('roleLabel')}
           </span>
           <Badge variant={canAccessAdmin(sessionUser.role) ? 'accent' : 'neutral'}>
-            {sessionUser.role}
+            {formatBadgeLabel(sessionUser.role)}
           </Badge>
         </div>
         <div className="flex items-center justify-between px-5 py-4">
@@ -134,7 +135,7 @@ export default async function AccountPage({
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge variant="neutral">{order.status}</Badge>
+                  <Badge variant="neutral">{formatBadgeLabel(order.status)}</Badge>
                   <span className="font-mono font-semibold tabular-nums text-ink">
                     {formatMoney(
                       { amountMinor: order.totalMinor, currency: order.currencyCode },

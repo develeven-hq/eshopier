@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, Surface } from '@/design-system/primitives';
+import { Badge, Button, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { formatMoney, type CurrencyCode, type Money } from '@/shared';
 
 export interface CheckoutZoneOption {
@@ -359,7 +359,7 @@ export function CheckoutClient({
                       {item.variantName}
                     </span>
                     <Badge variant={item.productType === 'DIGITAL' ? 'accent' : 'neutral'}>
-                      {item.productType}
+                      {formatBadgeLabel(item.productType)}
                     </Badge>
                   </div>
                 </div>

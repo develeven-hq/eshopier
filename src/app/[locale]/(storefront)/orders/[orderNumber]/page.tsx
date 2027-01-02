@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import {
   Badge,
+  formatBadgeLabel,
   getButtonClassName,
   Surface,
 } from '@/design-system/primitives';
@@ -104,7 +105,7 @@ export default async function OrderDetailPage({
         </div>
         <div className="flex items-center gap-3">
           <Badge variant={order.status === 'CANCELLED' ? 'signal' : 'success'}>
-            {order.status}
+            {formatBadgeLabel(order.status)}
           </Badge>
           {hasPhysical ? (
             <Link
@@ -185,7 +186,7 @@ export default async function OrderDetailPage({
             <div className="flex flex-wrap gap-2">
               {order.fulfillmentGroups.map((group) => (
                 <Badge key={group.id} variant={group.type === 'DIGITAL' ? 'accent' : 'neutral'}>
-                  {group.type}: {group.status}
+                  {formatBadgeLabel(group.type)}: {formatBadgeLabel(group.status)}
                 </Badge>
               ))}
             </div>

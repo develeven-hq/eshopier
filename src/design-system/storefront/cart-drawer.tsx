@@ -1,6 +1,7 @@
 'use client';
 
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, getButtonClassName } from '@/design-system/primitives';
@@ -215,10 +216,12 @@ export function CartDrawer() {
                       key={item.id}
                       className="flex gap-3 rounded-xl border border-hairline bg-elevated p-3"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={item.imageUrl}
                         alt={item.title}
+                        width={80}
+                        height={64}
+                        unoptimized={item.imageUrl.endsWith('.svg')}
                         className="h-16 w-20 shrink-0 rounded-lg border border-hairline object-cover"
                       />
                       <div className="flex flex-1 flex-col justify-between gap-2">

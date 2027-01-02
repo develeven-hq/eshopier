@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { Badge, formatBadgeLabel, Surface } from '@/design-system/primitives';
 import { Link } from '@/i18n/navigation';
 import { formatMoney, type Money } from '@/shared';
@@ -46,11 +47,13 @@ export function ProductCard({
         className="flex h-full flex-col overflow-hidden transition-all duration-200 group-hover:border-border-strong group-hover:shadow-sm"
       >
         <div className="relative aspect-[4/3] overflow-hidden border-b border-hairline bg-subtle">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={imageUrl}
             alt={imageAlt}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            unoptimized={imageUrl.endsWith('.svg')}
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
           <div className="absolute left-3 top-3 flex items-center gap-1.5">
             <Badge variant="overlay">{formatBadgeLabel(type)}</Badge>
