@@ -5,6 +5,7 @@ import type { StoreConfig } from '../domain/store-config';
 import { loadDefaultStoreConfig } from '../infrastructure/default-store-config';
 import {
   persistStoreConfigPatch,
+  pingDatabase,
   readStoreConfigFromDb,
 } from '../infrastructure/store-config-repository';
 
@@ -22,6 +23,10 @@ export const storeConfigPatchSchema = z.object({
 export function getStoreConfig(): StoreConfig {
   const raw = loadDefaultStoreConfig();
   return storeConfigSchema.parse(raw);
+}
+
+export async function checkDatabaseHealth(): Promise<'connected' | 'unconfigured' | 'error'> {
+  return pingDatabase();
 }
 
 export async function getLiveStoreConfig(): Promise<StoreConfig> {

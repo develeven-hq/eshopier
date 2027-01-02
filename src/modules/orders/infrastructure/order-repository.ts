@@ -100,13 +100,11 @@ export interface AdminOrderKpis {
   readonly revenueUsdCentsApprox: number;
 }
 
-async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<OrderRecord> {
-  const db = getDb();
-  const [itemRows, groupRows] = await Promise.all([
-    db.select().from(orderItems).where(eq(orderItems.orderId, orderRow.id)),
-    db.select().from(fulfillmentGroups).where(eq(fulfillmentGroups.orderId, orderRow.id)),
-  ]);
-
+function mapOrderRecord(
+  orderRow: typeof orders.$inferSelect,
+  itemRows: readonly (typeof orderItems.$inferSelect)[],
+  groupRows: readonly (typeof fulfillmentGroups.$inferSelect)[],
+): OrderRecord {
   return {
     id: orderRow.id,
     orderNumber: orderRow.orderNumber,
@@ -144,6 +142,54 @@ async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<Order
       status: g.status,
     })),
   };
+}
+
+async function hydrateOrder(orderRow: typeof orders.$inferSelect): Promise<OrderRecord> {
+  const [hydrated] = await hydrateOrders([orderRow]);
+  if (!hydrated) {
+    throw new Error('Failed to hydrate order row');
+  }
+  return hydrated;
+}
+
+async function hydrateOrders(
+  orderRows: readonly (typeof orders.$inferSelect)[],
+): Promise<OrderRecord[]> {
+  if (orderRows.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+  const orderIds = orderRows.map((row) => row.id);
+  const [itemRows, groupRows] = await Promise.all([
+    db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)),
+    db
+      .select()
+      .from(fulfillmentGroups)
+      .where(inArray(fulfillmentGroups.orderId, orderIds)),
+  ]);
+
+  const itemsByOrder = new Map<string, (typeof orderItems.$inferSelect)[]>();
+  for (const item of itemRows) {
+    const list = itemsByOrder.get(item.orderId) ?? [];
+    list.push(item);
+    itemsByOrder.set(item.orderId, list);
+  }
+
+  const groupsByOrder = new Map<string, (typeof fulfillmentGroups.$inferSelect)[]>();
+  for (const group of groupRows) {
+    const list = groupsByOrder.get(group.orderId) ?? [];
+    list.push(group);
+    groupsByOrder.set(group.orderId, list);
+  }
+
+  return orderRows.map((row) =>
+    mapOrderRecord(
+      row,
+      itemsByOrder.get(row.id) ?? [],
+      groupsByOrder.get(row.id) ?? [],
+    ),
+  );
 }
 
 export async function insertOrderWithGroups(
@@ -262,7 +308,7 @@ export async function queryOrdersByUser(userId: string): Promise<OrderRecord[]> 
     .from(orders)
     .where(eq(orders.userId, userId))
     .orderBy(desc(orders.createdAt));
-  return Promise.all(rows.map(hydrateOrder));
+  return hydrateOrders(rows);
 }
 
 export async function queryAdminOrders(limit = 50): Promise<OrderRecord[]> {
@@ -272,7 +318,7 @@ export async function queryAdminOrders(limit = 50): Promise<OrderRecord[]> {
     .from(orders)
     .orderBy(desc(orders.createdAt))
     .limit(limit);
-  return Promise.all(rows.map(hydrateOrder));
+  return hydrateOrders(rows);
 }
 
 export async function applyOrderTransition(

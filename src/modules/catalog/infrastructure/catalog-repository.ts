@@ -24,20 +24,12 @@ import {
 } from '../domain/product';
 import type { CatalogSort, CatalogTypeFilter } from '../schemas';
 
-interface TranslationPick<T extends { locale: 'en' | 'bn' }> {
-  pick(rows: readonly T[], preferred: 'en' | 'bn'): T | undefined;
-}
-
 const pickTranslation = <T extends { locale: 'en' | 'bn' }>(
   rows: readonly T[],
   preferred: 'en' | 'bn',
 ): T | undefined => {
   return rows.find((r) => r.locale === preferred) ?? rows.find((r) => r.locale === 'en') ?? rows[0];
 };
-
-// Keep helper typed clearly.
-const _check: TranslationPick<{ locale: 'en' | 'bn' }> = { pick: pickTranslation };
-void _check;
 
 async function loadFxRateMap(): Promise<Partial<Record<CurrencyCode, number>>> {
   const db = getDb();

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   fulfillmentGroups,
@@ -188,22 +188,56 @@ export async function queryShipmentsByOrderId(
 ): Promise<ShipmentView[]> {
   const db = getDb();
   const groups = await db
-    .select()
+    .select({ id: fulfillmentGroups.id })
     .from(fulfillmentGroups)
     .where(eq(fulfillmentGroups.orderId, orderId));
 
-  const results: ShipmentView[] = [];
-  for (const group of groups) {
-    const rows = await db
-      .select()
-      .from(shipments)
-      .where(eq(shipments.fulfillmentGroupId, group.id))
-      .orderBy(desc(shipments.createdAt));
-    for (const row of rows) {
-      results.push(await hydrateShipment(row));
-    }
+  if (groups.length === 0) {
+    return [];
   }
-  return results;
+
+  const groupIds = groups.map((g) => g.id);
+  const shipmentRows = await db
+    .select()
+    .from(shipments)
+    .where(inArray(shipments.fulfillmentGroupId, groupIds))
+    .orderBy(desc(shipments.createdAt));
+
+  if (shipmentRows.length === 0) {
+    return [];
+  }
+
+  const shipmentIds = shipmentRows.map((s) => s.id);
+  const eventRows = await db
+    .select()
+    .from(shipmentEvents)
+    .where(inArray(shipmentEvents.shipmentId, shipmentIds))
+    .orderBy(asc(shipmentEvents.occurredAt));
+
+  const eventsByShipment = new Map<string, ShipmentEventView[]>();
+  for (const ev of eventRows) {
+    const list = eventsByShipment.get(ev.shipmentId) ?? [];
+    list.push({
+      id: ev.id,
+      status: ev.status,
+      location: ev.location,
+      description: ev.description,
+      occurredAt: ev.occurredAt.toISOString(),
+    });
+    eventsByShipment.set(ev.shipmentId, list);
+  }
+
+  return shipmentRows.map((row) => ({
+    id: row.id,
+    fulfillmentGroupId: row.fulfillmentGroupId,
+    carrier: row.carrier,
+    trackingCode: row.trackingCode,
+    consignmentId: row.consignmentId,
+    status: row.status,
+    estimatedDeliveryAt: row.estimatedDeliveryAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    events: eventsByShipment.get(row.id) ?? [],
+  }));
 }
 
 export async function queryPublicOrderTracking(
