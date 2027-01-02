@@ -5,6 +5,7 @@ import { AiEnrichmentPanel } from '@/design-system/admin';
 import { Badge, Surface } from '@/design-system/primitives';
 import { routing } from '@/i18n/routing';
 import { getAdminSearchIntelligence } from '@/modules/ai';
+import { listCategories } from '@/modules/catalog';
 
 export default async function AdminAiPage({
   params,
@@ -17,9 +18,10 @@ export default async function AdminAiPage({
   }
   setRequestLocale(locale);
 
-  const [tAdmin, intel] = await Promise.all([
+  const [tAdmin, intel, categories] = await Promise.all([
     getTranslations('admin'),
     getAdminSearchIntelligence(),
+    listCategories(locale as 'en' | 'bn'),
   ]);
 
   return (
@@ -71,7 +73,9 @@ export default async function AdminAiPage({
         </Surface>
       </div>
 
-      <AiEnrichmentPanel />
+      <AiEnrichmentPanel
+        categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+      />
     </div>
   );
 }

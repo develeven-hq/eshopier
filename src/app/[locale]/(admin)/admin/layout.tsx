@@ -97,6 +97,12 @@ export default async function AdminLayout({
           <Link href="/admin" className="hover:text-ink whitespace-nowrap">
             {tAdmin('navOverview')}
           </Link>
+          <Link href="/admin/products" className="hover:text-ink whitespace-nowrap">
+            {tAdmin('navProducts')}
+          </Link>
+          <Link href="/admin/coupons" className="hover:text-ink whitespace-nowrap">
+            {tAdmin('navCoupons')}
+          </Link>
           <Link href="/admin/orders" className="hover:text-ink whitespace-nowrap">
             {tAdmin('navOrders')}
           </Link>

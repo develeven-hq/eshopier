@@ -1,17 +1,29 @@
 import type { CurrencyCode } from '@/shared';
 import type {
   AdminCatalogStats,
+  AdminProductRow,
   CatalogProductCard,
   CategorySummary,
   ProductDetail,
 } from '../domain/product';
 import {
+  archiveAdminProduct as archiveAdminProductRepo,
+  insertAdminProduct,
+  patchAdminProduct,
   queryAdminCatalogStats,
+  queryAdminProducts,
   queryCatalogProducts,
   queryCategories,
   queryProductBySlug,
 } from '../infrastructure/catalog-repository';
-import { catalogFilterSchema, type CatalogFilterInput } from '../schemas';
+import {
+  adminCreateProductSchema,
+  adminUpdateProductSchema,
+  catalogFilterSchema,
+  type AdminCreateProductInput,
+  type AdminUpdateProductInput,
+  type CatalogFilterInput,
+} from '../schemas';
 
 export async function listCategories(
   locale: 'en' | 'bn' = 'en',
@@ -56,4 +68,27 @@ export async function getProductBySlug(
 
 export async function getAdminOverviewStats(): Promise<AdminCatalogStats> {
   return queryAdminCatalogStats();
+}
+
+export async function listAdminProducts(): Promise<AdminProductRow[]> {
+  return queryAdminProducts();
+}
+
+export async function createAdminProduct(
+  input: AdminCreateProductInput,
+): Promise<AdminProductRow> {
+  const parsed = adminCreateProductSchema.parse(input);
+  return insertAdminProduct(parsed);
+}
+
+export async function updateAdminProduct(
+  productId: string,
+  input: AdminUpdateProductInput,
+): Promise<AdminProductRow> {
+  const parsed = adminUpdateProductSchema.parse(input);
+  return patchAdminProduct(productId, parsed);
+}
+
+export async function archiveAdminProduct(productId: string): Promise<void> {
+  return archiveAdminProductRepo(productId);
 }

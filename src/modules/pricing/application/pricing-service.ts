@@ -11,10 +11,21 @@ import {
   findCouponByCode,
   findShippingZoneByCode,
   incrementCouponUsage,
+  insertCoupon,
+  patchCoupon,
   queryActiveShippingZones,
+  queryAllCoupons,
   queryFxRatesMap,
+  removeCoupon,
+  type CouponRecord,
 } from '../infrastructure/pricing-repository';
-import { couponCodeSchema } from '../schemas';
+import {
+  couponCodeSchema,
+  createCouponSchema,
+  updateCouponSchema,
+  type CreateCouponInput,
+  type UpdateCouponInput,
+} from '../schemas';
 
 export async function validateCouponCode(
   rawCode: string,
@@ -61,6 +72,29 @@ export async function getFxRatesMap(): Promise<
 
 export async function recordCouponRedemption(code: string): Promise<void> {
   return incrementCouponUsage(code);
+}
+
+export async function listAllCoupons(): Promise<CouponRecord[]> {
+  return queryAllCoupons();
+}
+
+export async function createAdminCoupon(
+  input: CreateCouponInput,
+): Promise<CouponRecord> {
+  const parsed = createCouponSchema.parse(input);
+  return insertCoupon(parsed);
+}
+
+export async function updateAdminCoupon(
+  couponId: string,
+  input: UpdateCouponInput,
+): Promise<CouponRecord> {
+  const parsed = updateCouponSchema.parse(input);
+  return patchCoupon(couponId, parsed);
+}
+
+export async function deleteAdminCoupon(couponId: string): Promise<void> {
+  return removeCoupon(couponId);
 }
 
 export async function computeQuoteForLines(input: {

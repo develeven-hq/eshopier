@@ -1,4 +1,5 @@
-import { asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import crypto from 'node:crypto';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
   categories,
@@ -12,17 +13,23 @@ import {
   reviews,
   variantPrices,
 } from '@/db/schema';
-import type { CurrencyCode } from '@/shared';
+import { ConflictError, NotFoundError, type CurrencyCode } from '@/shared';
 import {
   computeStockStatus,
   resolveVariantPrice,
   type AdminCatalogStats,
+  type AdminProductRow,
   type CatalogProductCard,
   type CategorySummary,
   type ProductDetail,
   type VariantPriceEntry,
 } from '../domain/product';
-import type { CatalogSort, CatalogTypeFilter } from '../schemas';
+import type {
+  AdminCreateProductInput,
+  AdminUpdateProductInput,
+  CatalogSort,
+  CatalogTypeFilter,
+} from '../schemas';
 
 const pickTranslation = <T extends { locale: 'en' | 'bn' }>(
   rows: readonly T[],
@@ -426,4 +433,273 @@ export async function queryAdminCatalogStats(): Promise<AdminCatalogStats> {
     lowStockVariants: lowStockRow[0]?.total ?? 0,
     totalCategories: catCountRow[0]?.total ?? 0,
   };
+}
+
+export async function queryAdminProducts(): Promise<AdminProductRow[]> {
+  const db = getDb();
+  const [prodRows, catRows, catTransRows, prodTransRows, variantRows, priceRows, invRows] =
+    await Promise.all([
+      db.select().from(products).orderBy(desc(products.createdAt)),
+      db.select().from(categories),
+      db.select().from(categoryTranslations),
+      db.select().from(productTranslations),
+      db
+        .select()
+        .from(productVariants)
+        .orderBy(desc(productVariants.isDefault), asc(productVariants.createdAt)),
+      db.select().from(variantPrices).where(eq(variantPrices.currencyCode, 'USD')),
+      db.select().from(inventoryItems),
+    ]);
+
+  const catById = new Map(catRows.map((c) => [c.id, c]));
+  const invByVariant = new Map(invRows.map((i) => [i.variantId, i]));
+  const usdPriceByVariant = new Map(priceRows.map((p) => [p.variantId, p.amountMinor]));
+
+  const rows: AdminProductRow[] = [];
+  for (const prod of prodRows) {
+    const defaultVariant =
+      variantRows.find((v) => v.productId === prod.id && v.isDefault) ??
+      variantRows.find((v) => v.productId === prod.id);
+    if (!defaultVariant) continue;
+
+    const category = catById.get(prod.categoryId);
+    const catName =
+      catTransRows.find((t) => t.categoryId === prod.categoryId && t.locale === 'en')?.name ??
+      category?.slug ??
+      prod.categoryId;
+    const enTrans = prodTransRows.find(
+      (t) => t.productId === prod.id && t.locale === 'en',
+    );
+    const bnTrans = prodTransRows.find(
+      (t) => t.productId === prod.id && t.locale === 'bn',
+    );
+    const inv = invByVariant.get(defaultVariant.id);
+
+    rows.push({
+      id: prod.id,
+      slug: prod.slug,
+      type: prod.type,
+      status: prod.status,
+      featured: prod.featured,
+      brand: prod.brand,
+      badgeLabel: prod.badgeLabel,
+      categoryId: prod.categoryId,
+      categoryName: catName,
+      titleEn: enTrans?.title ?? prod.slug,
+      titleBn: bnTrans?.title ?? enTrans?.title ?? prod.slug,
+      defaultVariantId: defaultVariant.id,
+      defaultSku: defaultVariant.sku,
+      priceUsdMinor: usdPriceByVariant.get(defaultVariant.id) ?? 0,
+      onHand: inv?.onHand ?? 0,
+      reserved: inv?.reserved ?? 0,
+      createdAt: prod.createdAt.toISOString(),
+    });
+  }
+  return rows;
+}
+
+export async function insertAdminProduct(
+  input: AdminCreateProductInput,
+): Promise<AdminProductRow> {
+  const db = getDb();
+
+  const [existingSlug, existingSku, categoryRows] = await Promise.all([
+    db.select({ id: products.id }).from(products).where(eq(products.slug, input.slug)).limit(1),
+    db
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(eq(productVariants.sku, input.variant.sku))
+      .limit(1),
+    db.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).limit(1),
+  ]);
+
+  if (existingSlug.length > 0) {
+    throw new ConflictError(`Product slug "${input.slug}" already exists.`);
+  }
+  if (existingSku.length > 0) {
+    throw new ConflictError(`Variant SKU "${input.variant.sku}" already exists.`);
+  }
+  if (categoryRows.length === 0) {
+    throw new NotFoundError(`Category "${input.categoryId}" not found.`);
+  }
+
+  const productId = `prod_${crypto.randomUUID()}`;
+  const variantId = `var_${crypto.randomUUID()}`;
+
+  await db.transaction(async (tx) => {
+    await tx.insert(products).values({
+      id: productId,
+      slug: input.slug,
+      categoryId: input.categoryId,
+      type: input.type,
+      status: input.status,
+      featured: input.featured,
+      brand: input.brand,
+      badgeLabel: input.badgeLabel ?? null,
+      specs: input.specs,
+    });
+
+    await tx.insert(productTranslations).values([
+      {
+        productId,
+        locale: 'en',
+        title: input.en.title,
+        subtitle: input.en.subtitle,
+        description: input.en.description,
+        seoTitle: input.en.seoTitle ?? `${input.en.title} — eShopier`,
+        seoDescription: input.en.seoDescription ?? input.en.subtitle,
+        tags: input.en.tags ?? [],
+      },
+      {
+        productId,
+        locale: 'bn',
+        title: input.bn.title,
+        subtitle: input.bn.subtitle,
+        description: input.bn.description,
+        seoTitle: input.bn.seoTitle ?? `${input.bn.title} — eShopier`,
+        seoDescription: input.bn.seoDescription ?? input.bn.subtitle,
+        tags: input.bn.tags ?? [],
+      },
+    ]);
+
+    await tx.insert(productVariants).values({
+      id: variantId,
+      productId,
+      sku: input.variant.sku,
+      name: input.variant.name,
+      attributes: {},
+      isDefault: true,
+      weightGrams: input.type === 'PHYSICAL' ? (input.variant.weightGrams ?? 500) : null,
+      digitalFormat: input.type === 'DIGITAL' ? (input.variant.digitalFormat ?? null) : null,
+      digitalFileSizeLabel:
+        input.type === 'DIGITAL' ? (input.variant.digitalFileSizeLabel ?? null) : null,
+    });
+
+    await tx.insert(variantPrices).values({
+      id: `vp_${crypto.randomUUID()}`,
+      variantId,
+      currencyCode: 'USD',
+      amountMinor: input.variant.priceUsdMinor,
+      compareAtMinor: input.variant.compareAtUsdMinor ?? null,
+    });
+
+    await tx.insert(productMedia).values({
+      id: `pm_${crypto.randomUUID()}`,
+      productId,
+      url: input.imageUrl,
+      altEn: input.en.title,
+      altBn: input.bn.title,
+      sortOrder: 0,
+    });
+
+    if (input.type === 'PHYSICAL') {
+      await tx.insert(inventoryItems).values({
+        variantId,
+        onHand: input.variant.initialStock,
+        reserved: 0,
+      });
+    }
+  });
+
+  const all = await queryAdminProducts();
+  const created = all.find((r) => r.id === productId);
+  if (!created) {
+    throw new Error('Failed to load newly created product');
+  }
+  return created;
+}
+
+export async function patchAdminProduct(
+  productId: string,
+  patch: AdminUpdateProductInput,
+): Promise<AdminProductRow> {
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, productId))
+    .limit(1);
+  if (!existing) {
+    throw new NotFoundError(`Product "${productId}" not found.`);
+  }
+
+  await db.transaction(async (tx) => {
+    const productUpdates: {
+      status?: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+      featured?: boolean;
+      badgeLabel?: string | null;
+      updatedAt: Date;
+    } = { updatedAt: new Date() };
+
+    if (patch.status !== undefined) productUpdates.status = patch.status;
+    if (patch.featured !== undefined) productUpdates.featured = patch.featured;
+    if (patch.badgeLabel !== undefined) productUpdates.badgeLabel = patch.badgeLabel;
+
+    await tx.update(products).set(productUpdates).where(eq(products.id, productId));
+
+    const targetVariantId = patch.variantId;
+    if (targetVariantId) {
+      if (patch.priceUsdMinor !== undefined) {
+        const existingPrice = await tx
+          .select({ id: variantPrices.id })
+          .from(variantPrices)
+          .where(
+            and(
+              eq(variantPrices.variantId, targetVariantId),
+              eq(variantPrices.currencyCode, 'USD'),
+            ),
+          )
+          .limit(1);
+
+        if (existingPrice[0]) {
+          await tx
+            .update(variantPrices)
+            .set({ amountMinor: patch.priceUsdMinor })
+            .where(eq(variantPrices.id, existingPrice[0].id));
+        } else {
+          await tx.insert(variantPrices).values({
+            id: `vp_${crypto.randomUUID()}`,
+            variantId: targetVariantId,
+            currencyCode: 'USD',
+            amountMinor: patch.priceUsdMinor,
+            compareAtMinor: null,
+          });
+        }
+      }
+
+      if (patch.onHand !== undefined && existing.type === 'PHYSICAL') {
+        await tx
+          .insert(inventoryItems)
+          .values({
+            variantId: targetVariantId,
+            onHand: patch.onHand,
+            reserved: 0,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: inventoryItems.variantId,
+            set: { onHand: patch.onHand, updatedAt: new Date() },
+          });
+      }
+    }
+  });
+
+  const all = await queryAdminProducts();
+  const updated = all.find((r) => r.id === productId);
+  if (!updated) {
+    throw new NotFoundError(`Product "${productId}" not found.`);
+  }
+  return updated;
+}
+
+export async function archiveAdminProduct(productId: string): Promise<void> {
+  const db = getDb();
+  const [updated] = await db
+    .update(products)
+    .set({ status: 'ARCHIVED', updatedAt: new Date() })
+    .where(eq(products.id, productId))
+    .returning({ id: products.id });
+  if (!updated) {
+    throw new NotFoundError(`Product "${productId}" not found.`);
+  }
 }
