@@ -11,6 +11,12 @@ export {
   normalizeCourierStatus,
 } from './domain/shipment-state-machine';
 export { verifyCourierWebhookRequest } from './domain/webhook-auth';
+export {
+  getCourierAdapter,
+  type ConsignmentRequest,
+  type ConsignmentResult,
+  type CourierAdapter,
+} from './infrastructure/adapters/courier-adapters';
 export type {
   PublicOrderTrackingView,
   ShipmentEventView,
